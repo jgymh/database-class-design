@@ -1,0 +1,48 @@
+classDiagram
+    direction TB
+
+    class ACCOUNT {
+        +int account_id PK
+        +varchar username UK
+        +varchar password_hash
+        +varchar role
+    }
+
+    class CUSTOMER {
+        <<超类>>
+        +int customer_id PK
+        +int account_id FK, UK
+        +varchar name
+        +varchar phone
+        +varchar customer_type
+    }
+
+    class STUDENT_CUSTOMER {
+        <<子类>>
+        +int customer_id PK, FK
+        +varchar student_no UK
+        +varchar major
+    }
+
+    class STAFF_CUSTOMER {
+        <<子类>>
+        +int customer_id PK, FK
+        +varchar staff_no UK
+        +varchar department
+    }
+
+    class PARCEL {
+        +int parcel_id PK
+        +int customer_id FK
+        +varchar status
+        +timestamp arrived_at
+    }
+
+    ACCOUNT "1" -- "0..1" CUSTOMER : 绑定登录账号
+    CUSTOMER "1" -- "0..N" PARCEL : 收件
+    CUSTOMER <|-- STUDENT_CUSTOMER : 完全 / 不相交特殊化
+    CUSTOMER <|-- STAFF_CUSTOMER : 完全 / 不相交特殊化
+
+    note for CUSTOMER "完全特殊化：每个校园用户必须属于一个子类\n不相交特殊化：同一用户不能同时属于两个子类\n映射：超类一张表 + 每个子类一张表\n子表 customer_id 同时是 PK 和 FK"
+    note for STUDENT_CUSTOMER "student_no 唯一；创建时与超类在同一事务写入"
+    note for PARCEL "用户编号来自会话，不从前端参数读取"

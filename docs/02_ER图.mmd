@@ -1,0 +1,108 @@
+erDiagram
+    ACCOUNT ||--o| CUSTOMER : "绑定"
+    ACCOUNT ||--o| EMPLOYEE : "绑定"
+    CUSTOMER ||--o| STUDENT_CUSTOMER : "特殊化"
+    CUSTOMER ||--o| STAFF_CUSTOMER : "特殊化"
+    CUSTOMER ||--o{ PARCEL : "收件"
+    COURIER_COMPANY ||--o{ PARCEL : "承运"
+    STORAGE_AREA ||--o{ STORAGE_SLOT : "拥有(弱实体)"
+    STORAGE_SLOT ||--o{ PARCEL : "存放(历史)"
+    EMPLOYEE ||--o{ PARCEL : "办理入库"
+    PARCEL ||--o| PICKUP_RECORD : "产生"
+    EMPLOYEE ||--o{ PICKUP_RECORD : "办理取件"
+    PARCEL ||--o{ EXCEPTION_RECORD : "登记异常"
+    PARCEL ||--o{ PARCEL_EVENT : "记录事件"
+    EMPLOYEE ||--o{ PARCEL_EVENT : "操作"
+
+    ACCOUNT {
+        int account_id PK
+        varchar username UK
+        varchar password_hash
+        varchar pwd_algo
+        varchar role
+        boolean is_active
+        int failed_attempts
+        timestamp locked_until
+        timestamp password_changed_at
+        timestamp created_at
+    }
+    CUSTOMER {
+        int customer_id PK
+        int account_id FK_UK
+        varchar name
+        varchar phone
+        varchar customer_type
+    }
+    STUDENT_CUSTOMER {
+        int customer_id PK_FK
+        varchar student_no UK
+        varchar major
+    }
+    STAFF_CUSTOMER {
+        int customer_id PK_FK
+        varchar staff_no UK
+        varchar department
+    }
+    EMPLOYEE {
+        int employee_id PK
+        int account_id FK_UK
+        varchar employee_no UK
+        varchar name
+        varchar phone
+    }
+    COURIER_COMPANY {
+        int company_id PK
+        varchar company_name UK
+        varchar contact_phone
+    }
+    STORAGE_AREA {
+        int area_id PK
+        varchar area_name UK
+        varchar location_description
+    }
+    STORAGE_SLOT {
+        int area_id PK_FK
+        varchar slot_no PK
+        boolean is_enabled
+    }
+    PARCEL {
+        int parcel_id PK
+        int company_id FK
+        varchar tracking_no
+        int customer_id FK
+        int area_id FK
+        varchar slot_no FK
+        varchar pickup_code_hash
+        varchar pickup_code_enc
+        varchar status
+        timestamp arrived_at
+        int received_by FK
+    }
+    PICKUP_RECORD {
+        int pickup_id PK
+        int parcel_id FK_UK
+        int handled_by FK
+        timestamp picked_up_at
+    }
+    EXCEPTION_RECORD {
+        int exception_id PK
+        int parcel_id FK
+        varchar exception_type
+        text description
+        varchar status
+        int reported_by FK
+        timestamp reported_at
+        int resolved_by FK
+        timestamp resolved_at
+        text resolution
+    }
+    PARCEL_EVENT {
+        int event_id PK
+        int parcel_id FK
+        varchar event_type
+        varchar before_status
+        varchar after_status
+        int operated_by FK
+        timestamp occurred_at
+        text remark
+    }

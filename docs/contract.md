@@ -1,7 +1,7 @@
 # 共享契约 · contract
 
 > 三人共同确认后冻结。任何字段、枚举、接口或脚本顺序的变更都必须走 PR 并通知另外两人（流程见 `CONTRIBUTING.md` 第 4 节）。
-> 状态：**待三人确认**。确认后把本行改为「已冻结 v1.0，日期」。
+> 状态：**已冻结 v1.0 · 2026-11-28**。由组长依据已定稿的建模文档发布开工基线；B、C 如有异议请开 PR 提出，按第 8 节追加版本。冻结后任何人不得私改，变更走 `CONTRIBUTING.md` 第 4 节流程。
 
 ## 1. 命名总则
 
@@ -28,7 +28,12 @@
 | 异常状态 | `OPEN` / `RESOLVED` |
 | 账号角色 | `CUSTOMER` / `STAFF` / `ADMIN` |
 | 登录结果 | `SUCCESS` / `FAIL_PASSWORD` / `FAIL_LOCKED` |
+| 用户类型 `customer.customer_type` | `STUDENT` / `STAFF_MEMBER`（与 EER 子类对应） |
+| 异常类型 | `DAMAGED` / `INFO_ERROR` / `MISPLACED` / `OTHER` |
+| 包裹事件类型 | `INBOUND` / `PICKUP` / `RETURN` / `EXCEPTION_OPEN` / `EXCEPTION_RESOLVE` |
 | 审计动作 | `LOGIN` / `LOGOUT` / `PICKUP_VERIFY_FAIL` / `PERMISSION_DENIED` / `PICKUP` / `RETURN` / `EXCEPTION_RESOLVE` |
+| 审计结果 | `SUCCESS` / `DENIED` / `FAILED`（Q13 只统计失败类） |
+| 审计目标类型 | `PARCEL` / `ACCOUNT` / `SLOT` / `COMPANY` / `VIEW` |
 | 滞留阈值 | 入库超过 3 天仍为 `WAITING` |
 
 状态转换：`WAITING → PICKED_UP`、`WAITING → RETURNED`、`OPEN → RESOLVED`。SQL `CHECK`、后端常量、报告数据字典三处引用本表，禁止另写字面量。
@@ -73,4 +78,4 @@
 
 | 版本 | 日期 | 变更 | 提出人 | 影响范围 |
 |---|---|---|---|---|
-| v1.0 | 待填 | 初始契约 | 三人共同 | 全部 |
+| v1.0 | 2026-11-28 | 初始契约；补齐用户类型、异常/事件类型、审计结果与目标类型枚举，字段级定义见 `04_数据字典.md` | A 发布，B/C 评审 | 全部：SQL `CHECK`、后端常量、报告数据字典 |
