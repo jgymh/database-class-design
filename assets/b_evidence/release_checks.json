@@ -1,0 +1,94 @@
+{
+  "tested_at": "2026-11-28T14:07:55.029557+08:00",
+  "source": {
+    "git_repository": true,
+    "head_commit": "5015442420d7908a5c7d45acf1d0c0f9dfb9973a",
+    "contract_base_commit": "866f33b4895366f76efb01e55be6819585a95327",
+    "branch": "feature/b-sql",
+    "working_tree_dirty": true,
+    "source_sha256": {
+      "scripts/db_common.py": "18130c14043597ce789eca2181afdfcddaf43f60af91c9e175f18b2d8b756ca2",
+      "scripts/demo_customer_crud.py": "b8d0e781926bee86ffc3840062f8c261dfdf974189399ab7cdbd2a279ebaf24b",
+      "scripts/generate_seed.py": "9a8a1a5e7ddf9a89a786d2dd3a5f07fed0e4203565c0553c57715ce6c884494c",
+      "scripts/package_b.py": "0c6233f410026c9b63b2bffce667654cb149df3bc7a9ffdd88c8e5f26761940e",
+      "scripts/render_b_evidence.py": "4a2279d9392b8143bd3a6c3ab0e81b231cce2aa3597e2f17ab26ac3b9906783e",
+      "scripts/run_b.py": "6e0cd8f5c3d7019969e119e8607bd0e35f20d6845698b5c35ffa89a886c9276a",
+      "scripts/schema_contract.py": "720e4befe274d09db9ff12922ca4fee99985fabc44c68a0442d5ffd45bf1497e",
+      "scripts/source_snapshot.py": "e1bc5a10cd3eb2f42d32188357820c47baa8ea1dba7ca10f98ce4dbe0860e155",
+      "scripts/validate_b.py": "cd3eb9787cfeac378e248ee80170ebac0f9c4109a34b650c9b3fc9b0c85729a2",
+      "scripts/verify_audit.py": "5e0643803424d42048c07e5d3114844dc995331eb325f647a7b638d60dcce7ad",
+      "scripts/verify_audit_chain.py": "0206ca3a49b768a48fec8152e79458eae7ad4baab7769932c0b25a22a1f77631",
+      "sql/00_schema.sql": "7ef13af40e5c55d8db936044e45d50036fc4a98d5d7d0a4e6a4f3a67c11c06ef",
+      "sql/10_constraints.sql": "e2f872dc32f3f6f065b169c3272f4fc1e8f0ccfcbed1b99e6ed780878de79773",
+      "sql/20_seed.sql": "2c590f5ca3c17ed97172242b0dc3c707500c2ccb9fa7dd76a9828309995ae644",
+      "sql/30_queries.sql": "596b5a30fc25ed0e78ec035e9a050fdd9b83a65fc756ede0264b08d063d6df31",
+      "sql/40_views_indexes.sql": "02b8489c93dd107797d32e0df510472d72cee8479b661beceb49ce4202f721b3",
+      "sql/50_transactions.sql": "4713fb51b578d61908495dfa160406b16c72f0d66a1c7ab41f6123c8cb2e12d9",
+      "sql/60_security.sql": "f8a3aabc297cd391fe3e3b865664c9151a2ef4d35a838367c8c89df7fa6f98e7",
+      "sql/labs/X_A_session_1.sql": "e78f0ef59b2440e26785ee05e02abdf004796ac8dab82ac764ca35420882a6d2",
+      "sql/labs/X_A_session_2.sql": "e26aaaef830f36c3d79e0c03c968750bd49acf9f8a797078a1316e94d5583c49",
+      "sql/labs/X_B_session_1.sql": "74b1078a9ec3f3752590639788df9a18d5e7a404d134b8a075c150d64e9b0a11",
+      "sql/labs/X_B_session_2.sql": "4e246688b94686eda4bc6cf09c3f8f1c56a6d282a0b1607d9fc8fe2456a9973f",
+      "sql/labs/X_C_session_1.sql": "a517e0c6065a01a127673507374b209aa288c28daa3b78eaf1d2d5e3fb003e1c",
+      "sql/labs/X_C_session_2.sql": "b280be33174873572fade86625ca7a0aa8116dc9c0d46d50be840e810f0e5164"
+    }
+  },
+  "database_records": {
+    "total": 75,
+    "passed": 75
+  },
+  "static_checks": [
+    {
+      "command": "python -m black --check scripts",
+      "passed": true,
+      "returncode": 0
+    },
+    {
+      "command": "python -m ruff check scripts",
+      "passed": true,
+      "returncode": 0
+    },
+    {
+      "command": "python -m pip check",
+      "passed": true,
+      "returncode": 0
+    }
+  ],
+  "secrets": {
+    "publishable_files_scanned": 107,
+    "reachable_git_blobs_scanned": 126,
+    "found": false,
+    "zip_scanned": true,
+    "env_and_venv_ignored": true
+  },
+  "gui_originals": {
+    "files": 2,
+    "sha256_unchanged": true,
+    "new_screenshots_taken": false
+  },
+  "standalone_zip": {
+    "no_git_directory": true,
+    "contract_schema_check": {
+      "no_git": true,
+      "schema": {
+        "tables": 14,
+        "columns": 87,
+        "enum_checks": 12,
+        "issues": []
+      }
+    },
+    "temporary_review_copy": "D:\\大学\\222大二\\上半学期\\数据库安全\\课程设计\\交付\\B_交付包解压复核_2026-11-28",
+    "secrets_and_virtualenv_excluded": true
+  },
+  "packaging": {
+    "candidate_crc_and_every_manifest_hash_verified": true,
+    "final_build_rechecks_entries": true,
+    "final_archive_sha256_file": "B_数据库交付_2026-11-28.zip.sha256"
+  },
+  "remote": {
+    "origin_main": "866f33b4895366f76efb01e55be6819585a95327",
+    "unmerged_remote_commits": "",
+    "pushed": false,
+    "pr_created": false
+  }
+}

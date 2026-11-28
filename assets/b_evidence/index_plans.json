@@ -14,8 +14,8 @@
           "Total Cost": 7.25,
           "Plan Rows": 12,
           "Plan Width": 12,
-          "Actual Startup Time": 0.013,
-          "Actual Total Time": 0.014,
+          "Actual Startup Time": 0.012,
+          "Actual Total Time": 0.013,
           "Actual Rows": 12,
           "Actual Loops": 1,
           "Sort Key": [
@@ -46,7 +46,7 @@
               "Total Cost": 7.0,
               "Plan Rows": 12,
               "Plan Width": 12,
-              "Actual Startup Time": 0.003,
+              "Actual Startup Time": 0.004,
               "Actual Total Time": 0.009,
               "Actual Rows": 12,
               "Actual Loops": 1,
@@ -77,9 +77,9 @@
           "Temp Read Blocks": 0,
           "Temp Written Blocks": 0
         },
-        "Planning Time": 0.172,
+        "Planning Time": 0.171,
         "Triggers": [],
-        "Execution Time": 0.018
+        "Execution Time": 0.017
       }
     ],
     [
@@ -94,7 +94,7 @@
           "Total Cost": 8.2,
           "Plan Rows": 63,
           "Plan Width": 4,
-          "Actual Startup Time": 0.004,
+          "Actual Startup Time": 0.003,
           "Actual Total Time": 0.018,
           "Actual Rows": 53,
           "Actual Loops": 1,
@@ -123,9 +123,9 @@
           "Temp Read Blocks": 0,
           "Temp Written Blocks": 0
         },
-        "Planning Time": 0.056,
+        "Planning Time": 0.047,
         "Triggers": [],
-        "Execution Time": 0.022
+        "Execution Time": 0.021
       }
     ]
   ],
@@ -141,7 +141,7 @@
           "Plan Rows": 12,
           "Plan Width": 12,
           "Actual Startup Time": 0.013,
-          "Actual Total Time": 0.013,
+          "Actual Total Time": 0.014,
           "Actual Rows": 12,
           "Actual Loops": 1,
           "Sort Key": [
@@ -203,9 +203,9 @@
           "Temp Read Blocks": 0,
           "Temp Written Blocks": 0
         },
-        "Planning Time": 0.086,
+        "Planning Time": 0.092,
         "Triggers": [],
-        "Execution Time": 0.018
+        "Execution Time": 0.019
       }
     ],
     [
@@ -220,8 +220,8 @@
           "Total Cost": 8.2,
           "Plan Rows": 63,
           "Plan Width": 4,
-          "Actual Startup Time": 0.003,
-          "Actual Total Time": 0.017,
+          "Actual Startup Time": 0.166,
+          "Actual Total Time": 0.18,
           "Actual Rows": 53,
           "Actual Loops": 1,
           "Filter": "(((status)::text = 'WAITING'::text) AND (arrived_at < (CURRENT_TIMESTAMP - '3 days'::interval)))",
@@ -249,9 +249,9 @@
           "Temp Read Blocks": 0,
           "Temp Written Blocks": 0
         },
-        "Planning Time": 0.054,
+        "Planning Time": 0.096,
         "Triggers": [],
-        "Execution Time": 0.021
+        "Execution Time": 0.184
       }
     ]
   ]
