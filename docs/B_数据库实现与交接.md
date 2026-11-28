@@ -129,4 +129,4 @@ RLS 的用户编号由可信后端 `SET LOCAL app.current_customer_id` 写入，
 
 交付 ZIP 同时包含未改动的冻结契约、数据字典、贡献规范及格式配置，避免解压后缺失检查输入。无 Git 元数据的解压目录仍能记录文件摘要；需要完整 Git 历史时使用仓库外的 bundle。本次规范复查、整改及待协作状态见 `B_规范复查与整改记录.md`。
 
-B 的实现和证据留在本地 `feature/b-sql`，本次未代替 A 修改报告正文，也未向远端推送或代替组员进行评审。今日工作过程与待协作事项见 `工作日志/2026-11-28_B数据库开发工作日志.md`。
+B 的实现和证据已按用户要求推送到团队仓库 `feature/b-sql`，提交为[草稿 PR #1](https://github.com/jgymh/database-class-design/pull/1)，等待其他成员评审；尚未合并 main。A 的报告正文及冻结契约保持原状。今日工作过程、上传记录与待协作事项见 `工作日志/2026-11-28_B数据库开发工作日志.md`，结构化回执见 `assets/b_evidence/github_submission.json`。

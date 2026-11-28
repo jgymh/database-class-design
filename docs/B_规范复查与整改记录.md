@@ -2,7 +2,7 @@
 
 日期：2026-11-28。范围：本地 `feature/b-sql` 上今日完成的数据库工作。核查依据为课程原始要求、组员版分工、A 的需求与数据字典、冻结 v1.0 契约及 CONTRIBUTING；按校园快递站业务实现，不将课程图书馆示例原样照搬。
 
-本轮数据库自动验收 75 项均符合预期。该结果不表示应用系统已经验收、截图视频已经齐全或组员已 review。没有向 GitHub 推送、创建 PR、修改冻结契约或合并 main。
+本轮数据库自动验收 75 项均符合预期。该结果不表示应用系统已经验收、截图视频已经齐全或组员已 review。规范复查后按用户要求上传至团队仓库 `feature/b-sql`，已创建[草稿 PR #1](https://github.com/jgymh/database-class-design/pull/1)。冻结契约未修改，main 未合并。
 
 ## 逐项核对
 
@@ -24,7 +24,7 @@
 | SQL/Python风格与运行命令 | 整理显式列清单、4空格、脚本头及依赖；Python函数补类型和简短docstring；black/ruff通过；补规范中verify_audit_chain.py兼容入口 | SQL/工具源码、静态检查输出、delivery_checks.json | 已整改 |
 | 本地环境与交付可复现 | 补B环境模板；固定依赖；包内含权威字典和契约；无Git目录也可记录源文件摘要；包内逐文件SHA-256 | scripts/b.env.example、requirements-b*.txt、B_delivery_manifest.json | 已整改；包校验另记 |
 | 证据应标真实来源与版本 | 不再硬写开发前提交号，记录HEAD/状态/文件摘要；初轮66记录与22图历史归档；保留两张用户截图原像素；默认仅更新文字证据 | environment.json、history/、gui_screenshots.json | 已整改 |
-| 分支与提交规范 | 保持feature/b-sql，按中文Conventional Commits保存本地；未推送、未PR、未合并 | git log、Git bundle | 本地归档；组员评审待完成 |
+| 分支与提交规范 | 保持feature/b-sql，按中文Conventional Commits提交，后续按授权推送B分支并建立草稿PR；未合并main | git log、PR #1、github_submission.json | 已上传；组员评审待完成 |
 
 ## 数据库与证据版本
 
@@ -38,6 +38,6 @@
 1. C落实登录、会话、资源归属、取件码恒定时间核验、连续失败5次锁定10分钟；按契约完成S1—S4及S7接口响应测试。本轮没有用数据库角色检查替代应用验收。
 2. A/B/C评审取件码编码和接口衔接，A统稿报告。管理员维护API与部署登录角色仍需C落实，三种NOLOGIN组角色不代表完整部署账号已交付。
 3. 团队清单中的补充查询/事务现场截图、双会话视频片段和完整系统视频待人工采集。助手准备SQL和画面、说明截图范围；用户自己截图发送后再命名保存。当前只有两张用户原始GUI截图，不写成“所有截图齐全”。
-4. 其他组员尚未review；遵照用户“先不PR”，保留在本地。未达到需要人工review及最终提交物齐全的团队DoD，不能宣称项目已最终交付。
+4. 其他组员尚未review；现已按用户后续上传要求推送B分支并创建草稿PR #1，等待评审。未达到需要人工review及最终提交物齐全的团队DoD，不能宣称项目已最终交付。
 
 建表采取非破坏性IF NOT EXISTS加目录核对，替代规范示意中的DROP重建，以满足已有数据保留和可重复部署。发现契约漂移即停止，不自行修改A的契约。该取舍已写入B交接说明，供后续组员review。
