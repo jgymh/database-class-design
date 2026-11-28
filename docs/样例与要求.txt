@@ -1,0 +1,286 @@
+案例：校园图书借阅管理系统设计与实现
+覆盖 ER/EER 概念建模、逻辑设计、关系规范化、SQL 实现、事务并发、前后端系统开发
+一、课程设计总体目标
+本课程设计采用一个完整的校园图书借阅管理案例，引导学生从现实业务需求出发，依次完成需求分析、概念数据库设计、逻辑数据库设计、关系规范化、物理设计与 SQL 实现、事务与并发控制、前后端应用设计及系统验收。课程设计重点是让学生能够说明数据库设计的依据，而不仅是开发一个可运行的管理页面。
+整体流程：需求分析 → ER/EER概念数据库设计 → 逻辑数据库设计 → 关系规范化 → 物理数据库设计与SQL实现 → 数据库事务与并发控制 → 前后端应用开发 → 测试与验收。
+课程章节/知识模块
+对应实验任务
+Chapter   4 · ER Modeling
+实体、属性、联系、基数与参与约束、弱实体
+Chapter   5 · EER Modeling
+超类/子类、继承、特殊化与一般化
+Chapter   6 · Normalization
+函数依赖、数据冗余、1NF/2NF/3NF/BCNF
+Chapter   7 · Database Design
+概念、逻辑与物理数据库设计
+Chapter   9 · Data Definition
+DDL、主外键、CHECK、视图、索引、权限
+Chapter   10 · Data Manipulation
+SELECT、JOIN、GROUP   BY、HAVING、子查询、增删改
+事务与并发控制
+ACID、事务回滚、锁、死锁、隔离与并发一致性
+二、实验案例：校园图书借阅管理系统
+2.1 项目背景
+某高校建设校园图书借阅管理系统，服务学生、教师与图书管理员。图书馆的每种图书可能对应多册实体副本。读者可以查询、借阅、归还和预约图书，管理员负责图书入库、馆藏副本与借还记录管理。系统必须保证借阅数量、馆藏状态和事务数据的一致性，尤其应避免同一册图书被两人同时成功借出。
+2.2 系统角色与主要功能
+角色
+主要功能
+学生
+图书查询、借阅、归还、预约、个人借阅历史
+教师
+图书查询、借阅、归还、预约、个人借阅历史
+管理员
+图书与副本管理、读者管理、借还管理、统计查询
+2.3 统一业务规则（实验约定）
+·       每本图书具有唯一 ISBN，一种图书可以有多册馆藏实体副本；每册实体副本有唯一馆藏标识。
+·       学生最多同时借阅5册，教师最多同时借阅10册。
+·       学生借期为30天，教师借期为60天。
+·       一个读者可借阅多本图书，但同一实体副本在同一时刻最多存在一条有效借阅记录。
+·       允许读者预约暂时无法借阅的图书，预约针对书目（Book）而非特定实体副本。
+·       管理员能够查询超期未归还图书和借阅统计信息。
+·       所有规则均为教学案例示例；学生可在需求分析中提出合理调整，但必须记录并在数据库实现中保持一致。
+三、实验一：需求分析与 ER/EER 概念数据库设计
+3.1 实验目标
+识别实体、联系与属性，确定键、基数、参与约束；完成 ER 图与包含继承结构的 EER 图，形成能够追溯到业务规则的概念模型。
+3.2 建议识别的实体
+实体
+主要属性
+设计说明
+Reader
+reader_id、name、email、phone
+读者超类
+Student
+reader_id、student_no、major
+学生子类
+Teacher
+reader_id、employee_no、department
+教师子类
+Book
+book_id、isbn、title、publisher_id
+书目信息
+BookCopy
+book_id、copy_no、status
+馆藏副本，可设计为弱实体
+Author
+author_id、name
+图书作者
+Publisher
+publisher_id、name
+出版社
+Loan
+loan_id、reader_id、book_id、copy_no、borrow_date、due_date、return_date
+借阅记录
+Reservation
+reservation_id、reader_id、book_id、reserve_date、status
+预约记录
+3.3 ER 模型要求
+学生应绘制包含全部主要实体与联系的完整 ER 图，清楚标注候选键/主键、多重性和参与约束。核心联系包括 Reader—Loan（1:N）、Book—BookCopy（1:N）、Book—Author（M:N）、Reader—Reservation（1:N）、Book—Reservation（1:N）。Loan 关联借阅者和具体 BookCopy，避免只记录书目而无法识别所借实体副本。
+图书副本可以被设计为弱实体，使用 (book_id, copy_no) 标识；BookAuthor 用于表示书目与作者之间的多对多关系。
+·       为什么需要区分 Book 与 BookCopy？
+·       Book 与 Author 是何种联系，如何映射到关系表？
+·       Reader 与 Loan 的联系基数是多少？
+·       借阅日期和归还日期在概念建模中如何归属？
+·       BookCopy 是否适合设计为弱实体，原因是什么？
+3.4 EER 模型要求
+采用 Reader 作为超类，Student 和 Teacher 作为子类，建模 Reader → {Student, Teacher} 的 IS-A 继承结构。子类继承 Reader 的共同属性，并分别定义学号/专业和工号/院系等特有属性。
+要求说明完全参与（Mandatory）或部分参与（Optional）的选择，以及不相交（Disjoint）或重叠（Overlapping）的选择。本案例建议采用完全且互斥的两类读者身份，方便实验。
+阶段提交物：需求分析说明书、完整 ER 图、EER 图、实体与联系定义表、业务规则与约束说明。
+四、实验二：逻辑数据库设计与关系规范化
+4.1 实验目标与 ER/EER 到关系模式转换
+根据概念模型建立关系模式，准确配置主键、候选键、外键，并解释不同联系的映射方式，包括 1:N 外键、M:N 关联表、弱实体复合主键以及超类/子类关系的映射。
+Reader(reader_id, name, email, phone)
+Student(reader_id, student_no, major)
+Teacher(reader_id, employee_no, department)
+Book(book_id, isbn, title, publisher_id)
+Author(author_id, name)
+BookAuthor(book_id, author_id)
+Student、Teacher 中 reader_id 同时是主键和引用 Reader 的外键；student_no、employee_no 应具有唯一性。BookAuthor 采用复合主键 (book_id, author_id)。还应说明如何在数据库或应用事务中落实子类完全参与与互斥约束。
+4.2 规范化分析（重点考核）
+给学生提供一张有意保留数据冗余的原始借阅表，要求判断候选键、写出函数依赖并完成分解。
+BorrowRecord(
+  loan_id, reader_id, reader_name, reader_type,
+  book_id, book_title, publisher_id, publisher_name,
+  copy_no, borrow_date, due_date, return_date
+)
+在一条借阅记录只对应一册实体副本的约定下，部分函数依赖如下：
+reader_id   → reader_name, reader_type
+book_id     → book_title, publisher_id
+publisher_id→ publisher_name
+loan_id     → reader_id, book_id, copy_no,
+              borrow_date, due_date, return_date
+例如 loan_id → book_id → publisher_id → publisher_name 构成传递依赖，可能导致插入、删除和修改异常。分解后应能够恢复借阅、读者、图书和出版社之间的原始信息。
+分析任务
+提交要求
+1NF
+解释原子性，检查是否存在重复组
+2NF
+识别候选键与部分函数依赖
+3NF
+识别传递依赖并完成分解
+BCNF
+判断各关系是否满足 BCNF
+无损连接
+说明分解是否能无损恢复信息
+依赖保持
+检查原有函数依赖能否由分解后约束保持
+特别提示：若 BorrowRecord 采用单属性候选键 loan_id，便不存在对该候选键的部分函数依赖。不能为了演示 2NF 而虚构部分依赖；应另设一个具有复合候选键的原始明细关系进行 1NF→2NF 分解练习。
+4.3 实验结果与提交
+提交关系模式集合、每个关系的主键/候选键/外键、函数依赖集合、规范化分析及分解过程、达到的范式及理由、关系模式图与数据字典。
+五、实验三：SQL 数据库实现
+5.1 实验目标与运行环境
+使用 PostgreSQL（也可以统一采用 MySQL 8.x）建立真实关系数据库，完成 DDL、DML、复杂查询、约束、视图及索引，并导入可供功能和事务测试的数据。建议至少实现8张表；完整案例包括 Reader、Student、Teacher、Book、BookCopy、Author、BookAuthor、Publisher、Loan、Reservation 共10张核心表。
+5.2 建表示例
+CREATE TABLE Book (
+    book_id INT PRIMARY KEY,
+    isbn VARCHAR(20) NOT NULL UNIQUE,
+    title VARCHAR(200) NOT NULL,
+    publisher_id INT NOT NULL,
+    FOREIGN KEY (publisher_id)
+        REFERENCES Publisher(publisher_id)
+);
+ 
+CREATE TABLE BookCopy (
+    book_id INT NOT NULL,
+    copy_no INT NOT NULL,
+    status VARCHAR(20) NOT NULL
+      CHECK (status IN ('available', 'borrowed', 'repair')),
+    PRIMARY KEY (book_id, copy_no),
+    FOREIGN KEY (book_id) REFERENCES Book(book_id)
+);
+说明：上例假设 Publisher 表已预先创建。完整脚本还应考虑建表顺序、外键引用、数据删除策略与业务逻辑一致性。
+5.3 完整性约束与数据库对象
+·       NOT NULL、PRIMARY KEY、UNIQUE、FOREIGN KEY、CHECK。
+·       根据业务选择合理的 ON DELETE 和 ON UPDATE 策略。
+·       至少建立2个适当的索引，并使用 EXPLAIN 对比执行计划。
+·       至少建立2个具有业务含义的数据库视图：OverdueLoansView 与 BookBorrowStatisticsView。
+5.4 SQL 查询任务
+编号
+业务查询
+知识点
+Q1
+查询所有可借阅图书
+SELECT、WHERE
+Q2
+按书名、作者筛选图书
+JOIN、多条件
+Q3
+查询读者全部借阅记录
+多表连接
+Q4
+统计热门图书借阅次数
+GROUP   BY、COUNT、ORDER BY
+Q5
+查询借阅次数超过5次的图书
+HAVING
+Q6
+查询从未借阅过的图书
+NOT   EXISTS
+Q7
+查找借阅量高于平均值的读者
+子查询、聚合
+Q8
+查询超期未归还的图书
+JOIN、日期比较
+Q9
+统计每月图书借阅量
+聚合与分组
+Q10
+查找借过指定两类图书的读者
+EXISTS/集合运算
+学生至少提交10条具有明确业务意义的 SQL，并附查询结果。须覆盖多表连接、聚合、分组、HAVING、子查询等不同技术，不能全部使用简单单表查询。
+阶段提交物：建表 SQL、初始化数据 SQL、查询 SQL、视图与索引 SQL、执行结果截图或导出结果以及简短说明。
+六、实验四：事务与并发控制
+6.1 实验目标与并发借阅场景
+验证两个事务同时申请借阅同一实体副本时可能出现的一致性问题，掌握事务、回滚、行锁、隔离级别、锁等待和死锁的基本行为。
+设馆藏副本 (book_id=101, copy_no=1) 当前状态为 available。事务 T1 代表学生 A 的借阅请求，T2 代表学生 B 的借阅请求。若两者均在缺少适当约束或同步的情况下读取同一状态并创建借阅记录，可能导致重复有效借阅。
+6.2 使用事务和锁解决
+BEGIN;
+ 
+SELECT status
+FROM BookCopy
+WHERE book_id = 101 AND copy_no = 1
+FOR UPDATE;
+ 
+-- 应用程序检查 status = 'available'
+-- 若不满足条件，则 ROLLBACK
+ 
+INSERT INTO Loan (
+    loan_id, reader_id, book_id, copy_no,
+    borrow_date, due_date
+)
+VALUES (
+    1001, 201, 101, 1,
+    CURRENT_DATE, CURRENT_DATE + 30
+);
+ 
+UPDATE BookCopy
+SET status = 'borrowed'
+WHERE book_id = 101 AND copy_no = 1;
+ 
+COMMIT;
+这是一段教学用核心示例。真正可运行时还须预先建立相关表和测试数据，检查借阅额度、借阅身份等规则，并以适当的数据库约束（例如 PostgreSQL 中对未归还记录建立条件唯一索引）提供额外保护。T1 持有对 BookCopy 行的锁直至事务完成，T2 请求同一实体副本时需要等待或重新检查最新状态。
+6.3 三个并发实验
+实验
+实验内容
+解释重点
+A
+两个事务同时借阅同一实体副本
+锁竞争、等待与一致性
+B
+一个事务更新后回滚，另一事务尝试读取
+脏读与隔离级别
+C
+两个事务以相反顺序请求锁定两册图书
+死锁产生、检测及处理
+实验 C 在两个 SQL 会话中构造相互等待的锁请求，并观察 DBMS 的死锁检测和事务中止。要求报告 SQL 执行顺序、实际执行结果以及数据库为何保持一致性。时间戳排序、Wait-Die 和 Wound-Wait 可作为附加理论分析，不要求学生修改数据库内核。
+七、实验五：前端界面与完整系统开发
+前端技术不应喧宾夺主。建议采用 HTML/CSS/JavaScript 或 Vue 作为前端，Python Flask 或 FastAPI 作为后端，PostgreSQL 作为数据库；采用“前端页面 → 后端 API → 关系数据库”的分层结构。
+页面
+基本功能
+图书管理
+新增、修改、删除、查询图书及馆藏副本
+图书查询
+按书名、作者、ISBN 检索
+借阅与归还
+借书、还书、状态更新、历史记录
+统计分析
+热门图书、每月借阅量、超期列表
+要求前端展示的业务数据均来自真实数据库，通过后端 API 执行查询和更新；不得使用静态数据替代数据库结果。借阅/归还等跨多条 SQL 的业务操作必须由后端在事务内完成。
+八、课程设计最终成果与评分标准
+模块
+分值
+核心评价指标
+需求分析
+10
+业务需求与约束完整
+ER/EER概念设计
+20
+实体、联系、继承结构正确
+逻辑设计与规范化
+20
+关系转换、函数依赖与规范化说明充分
+SQL数据库实现
+20
+DDL、约束、复杂查询、视图与索引
+事务与并发实验
+10
+能解释异常并验证事务控制
+前后端系统实现
+15
+功能可运行、数据库连接真实
+实验报告与答辩
+5
+文档规范、能够解释关键决策
+总计
+100
+
+8.1 最终提交清单
+□ 课程设计总结报告
+□ 需求分析说明
+□ 完整 ER 图与 EER 图
+□ 关系模式、函数依赖及规范化报告
+□ SQL 建表、初始化数据和复杂查询脚本
+□ 事务与并发控制报告
+□ 前端与后端程序源代码
+□ 完整系统运行演示视频
+
