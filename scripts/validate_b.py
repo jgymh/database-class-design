@@ -11,6 +11,7 @@ import re
 import threading
 import time
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import psycopg
 from psycopg import sql
@@ -18,6 +19,10 @@ from argon2 import PasswordHasher
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from db_common import ROOT, connect
+from demo_customer_crud import demonstrate
+from run_b import seed_state
+from schema_contract import assert_schema
+from source_snapshot import snapshot
 from verify_audit import verify as independent_audit_verify
 
 EVIDENCE = ROOT / "assets/b_evidence"
@@ -27,6 +32,7 @@ RECORDS = []
 def record(
     case: str, input_text: str, expected: object, actual: object, passed: bool = True
 ) -> None:
+    """逐项保存输入、预期和实际结果；不通过则停止验收。"""
     entry = dict(
         case=case,
         input=input_text,
@@ -34,11 +40,13 @@ def record(
         actual=actual,
         passed=bool(passed),
         tested_by="B automation",
-        timestamp=datetime.now().isoformat(),
+        timestamp=datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(),
     )
     RECORDS.append(entry)
     (EVIDENCE / "test_records.json").write_text(
-        json.dumps(RECORDS, ensure_ascii=False, indent=2, default=str), encoding="utf-8"
+        json.dumps(RECORDS, ensure_ascii=False, indent=2, default=str),
+        encoding="utf-8",
+        newline="\n",
     )
     print(f"{'PASS' if passed else 'FAIL'} {case}")
     if not passed:
@@ -48,12 +56,14 @@ def record(
 def fetch(
     conn: psycopg.Connection, statement: str, params: tuple | None = None
 ) -> list[tuple]:
+    """执行带绑定参数的查询并返回结果。"""
     return conn.execute(statement, params).fetchall()
 
 
 def expect_reject(
     conn: psycopg.Connection, case: str, statement: str, state: str
 ) -> None:
+    """在回滚事务中验证数据库拒绝指定非法操作。"""
     try:
         with conn.transaction():
             conn.execute(statement)
@@ -69,6 +79,13 @@ def expect_reject(
 
 
 def schema_and_data(conn: psycopg.Connection) -> None:
+    """逐项核对数据字典、种子分布及凭据和事件的一致性。"""
+    record(
+        "CONTRACT-KEYS",
+        "Compare keys, RESTRICT, enums and partial uniques with frozen docs",
+        "14 tables / 87 columns / 12 enum checks",
+        assert_schema(conn),
+    )
     dictionary = (ROOT / "docs/04_数据字典.md").read_text(encoding="utf-8-sig")
     mismatches, table_names = [], []
     for block in re.split(r"^## ", dictionary, flags=re.M)[1:]:
@@ -125,7 +142,7 @@ def schema_and_data(conn: psycopg.Connection) -> None:
         parcel=160,
         pickup_record=75,
         exception_record=12,
-        parcel_event=250,
+        parcel_event=268,
         login_attempt=20,
         security_audit_log=40,
     )
@@ -143,6 +160,42 @@ def schema_and_data(conn: psycopg.Connection) -> None:
         dict(WAITING=70, PICKED_UP=75, RETURNED=15),
         states,
         states == dict(WAITING=70, PICKED_UP=75, RETURNED=15),
+    )
+    inconsistent = fetch(
+        conn,
+        """SELECT e.exception_id FROM exception_record AS e
+        WHERE NOT EXISTS (SELECT 1 FROM parcel_event AS v
+            WHERE v.parcel_id=e.parcel_id AND v.event_type='EXCEPTION_OPEN'
+              AND v.operated_by=e.reported_by AND v.occurred_at=e.reported_at)
+        OR (e.status='RESOLVED' AND NOT EXISTS (SELECT 1 FROM parcel_event AS v
+            WHERE v.parcel_id=e.parcel_id AND v.event_type='EXCEPTION_RESOLVE'
+              AND v.operated_by=e.resolved_by AND v.occurred_at=e.resolved_at))""",
+    )
+    record(
+        "SEED-EXCEPTION-EVENTS",
+        "Match every exception open/resolve to actor and timestamp",
+        [],
+        inconsistent,
+        not inconsistent,
+    )
+    inconsistent = fetch(
+        conn,
+        """SELECT a.log_id FROM security_audit_log AS a
+        WHERE (a.action='PICKUP' AND a.result='SUCCESS' AND NOT EXISTS (
+            SELECT 1 FROM pickup_record AS p JOIN employee AS e ON e.employee_id=p.handled_by
+            WHERE p.parcel_id=a.target_id AND e.account_id=a.actor_account_id
+              AND p.picked_up_at=a.occurred_at))
+        OR (a.action='LOGIN' AND NOT EXISTS (SELECT 1 FROM login_attempt AS l
+            WHERE l.account_id=a.target_id AND l.account_id=a.actor_account_id
+              AND l.attempted_at=a.occurred_at
+              AND (l.result='SUCCESS')=(a.result='SUCCESS')))""",
+    )
+    record(
+        "SEED-AUDIT-FACTS",
+        "Successful pickup and login samples correspond to source records",
+        [],
+        inconsistent,
+        not inconsistent,
     )
     zero_users = fetch(
         conn,
@@ -193,6 +246,7 @@ def schema_and_data(conn: psycopg.Connection) -> None:
 
 
 def query_evidence(conn: psycopg.Connection) -> None:
+    """执行 Q1—Q13 并用独立口径核对输出。"""
     query_text = (ROOT / "sql/30_queries.sql").read_text(encoding="utf-8")
     blocks = re.split(r"(?=-- Q\d+ )", query_text)[1:]
     results = {}
@@ -251,6 +305,7 @@ def query_evidence(conn: psycopg.Connection) -> None:
 
 
 def integrity(conn: psycopg.Connection) -> None:
+    """验证主外键、唯一性和业务检查约束。"""
     tests = [
         (
             "I-01-USER",
@@ -320,6 +375,7 @@ def integrity(conn: psycopg.Connection) -> None:
 
 
 def transactions(conn: psycopg.Connection) -> None:
+    """验证事务正常提交以及事件或审计失败时的原子回滚。"""
     conn.execute("BEGIN")
     try:
         new_id = conn.execute(
@@ -455,6 +511,7 @@ def transactions(conn: psycopg.Connection) -> None:
 
 
 def views_and_seed_guard(conn: psycopg.Connection) -> None:
+    """对照基表验证视图，并验证重复导入会被拒绝。"""
     company_totals = conn.execute(
         "SELECT SUM(inbound_count),SUM(waiting_count),SUM(picked_up_count),SUM(returned_count) FROM company_parcel_statistics_view"
     ).fetchone()
@@ -498,6 +555,7 @@ def views_and_seed_guard(conn: psycopg.Connection) -> None:
 
 
 def security(conn: psycopg.Connection) -> None:
+    """验证数据库角色、审计完整性和脱敏边界。"""
     conn.execute("BEGIN")
     try:
         conn.execute("SET LOCAL ROLE app_staff")
@@ -516,11 +574,19 @@ def security(conn: psycopg.Connection) -> None:
         conn.execute("ROLLBACK")
     for table in ["security_audit_log", "login_attempt"]:
         for operation in ["UPDATE", "DELETE", "TRUNCATE"]:
+            # 标识符来自固定白名单；不把标识符拼接示例带到业务输入路径。
             statement = {
-                "UPDATE": f"UPDATE {table} SET {('detail' if table=='security_audit_log' else 'reason')}='forbidden' WHERE FALSE",
-                "DELETE": f"DELETE FROM {table} WHERE FALSE",
-                "TRUNCATE": f"TRUNCATE {table}",
-            }[operation]
+                "UPDATE": sql.SQL("UPDATE {} SET {}='forbidden' WHERE FALSE").format(
+                    sql.Identifier(table),
+                    sql.Identifier(
+                        "detail" if table == "security_audit_log" else "reason"
+                    ),
+                ),
+                "DELETE": sql.SQL("DELETE FROM {} WHERE FALSE").format(
+                    sql.Identifier(table)
+                ),
+                "TRUNCATE": sql.SQL("TRUNCATE {}").format(sql.Identifier(table)),
+            }[operation].as_string(conn)
             expect_reject(
                 conn,
                 f"S5-{table}-{operation}",
@@ -640,6 +706,7 @@ def security(conn: psycopg.Connection) -> None:
 
 
 def concurrency(dsn: str, observer: psycopg.Connection) -> None:
+    """通过真实双连接验证锁等待、隔离与死锁。"""
     t1, t2 = psycopg.connect(dsn), psycopg.connect(dsn)
     errors = []
     try:
@@ -649,6 +716,7 @@ def concurrency(dsn: str, observer: psycopg.Connection) -> None:
         pid1, pid2 = t1.info.backend_pid, t2.info.backend_pid
 
         def competing_pickup() -> None:
+            """在第二会话请求同一包裹，保存真实冲突结果。"""
             try:
                 t2.execute("SELECT b_complete_pickup(20,2)")
                 t2.commit()
@@ -717,6 +785,7 @@ def concurrency(dsn: str, observer: psycopg.Connection) -> None:
         barrier = threading.Barrier(2)
 
         def opposite(conn: psycopg.Connection, parcel: int) -> None:
+            """反序申请另一个包裹锁以构造实际死锁。"""
             barrier.wait(timeout=5)
             try:
                 conn.execute(
@@ -751,17 +820,38 @@ def concurrency(dsn: str, observer: psycopg.Connection) -> None:
             sorted(r["result"] for r in outcomes) == ["40P01", "COMMITTED"]
             and not any(t.is_alive() for t in threads),
         )
-        # 实际执行统一顺序重试，两会话均可完成。
-        for c in [t1, t2]:
-            c.execute(
-                "SELECT parcel_id FROM parcel WHERE parcel_id IN (22,23) ORDER BY parcel_id FOR UPDATE"
-            )
-            c.commit()
+        # 实际并发重试，而不是把串行执行写成并发成功。
+        start_retry = threading.Barrier(2)
+        retries = []
+
+        def ordered_retry(c: psycopg.Connection) -> None:
+            """同步启动后按升序取得同一组行锁，记录实际提交结果。"""
+            try:
+                start_retry.wait(timeout=5)
+                c.execute(
+                    "SELECT parcel_id FROM parcel WHERE parcel_id IN (22,23) ORDER BY parcel_id FOR UPDATE"
+                )
+                c.commit()
+                retries.append(dict(pid=c.info.backend_pid, result="COMMITTED"))
+            except Exception as exc:
+                c.rollback()
+                retries.append(dict(pid=c.info.backend_pid, result=type(exc).__name__))
+
+        retry_threads = [
+            threading.Thread(target=ordered_retry, args=(c,)) for c in (t1, t2)
+        ]
+        for thread in retry_threads:
+            thread.start()
+        for thread in retry_threads:
+            thread.join(10)
         record(
             "X-C-RETRY",
             "Retry both complete transactions with ascending lock order",
             "Both committed",
-            "Both committed",
+            retries,
+            len(retries) == 2
+            and all(r["result"] == "COMMITTED" for r in retries)
+            and not any(t.is_alive() for t in retry_threads),
         )
     finally:
         t1.close()
@@ -770,6 +860,7 @@ def concurrency(dsn: str, observer: psycopg.Connection) -> None:
     errors = []
 
     def append_audit() -> None:
+        """同步启动独立审计写入事务。"""
         try:
             with psycopg.connect(dsn) as c:
                 barrier.wait(timeout=5)
@@ -795,6 +886,7 @@ def concurrency(dsn: str, observer: psycopg.Connection) -> None:
 
 
 def main() -> None:
+    """只在新建验证库执行回归，并保存实际代码身份及结果。"""
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     db_name = "campus_parcel_b_verify_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     with connect(autocommit=True) as admin:
@@ -815,19 +907,103 @@ def main() -> None:
                 database=db_name,
                 version=server_version,
                 timezone="Asia/Shanghai",
-                source_commit="866f33b",
+                source=snapshot(),
                 scope="B database only",
             ),
             indent=2,
         ),
         encoding="utf-8",
+        newline="\n",
     )
     with psycopg.connect(dsn, autocommit=True) as conn:
         conn.execute("SET TIME ZONE 'Asia/Shanghai'")
         for name in ["00_schema.sql", "10_constraints.sql", "20_seed.sql"]:
             conn.execute((ROOT / "sql" / name).read_text(encoding="utf-8"))
+            if name == "10_constraints.sql":
+                record(
+                    "INIT-EMPTY",
+                    "Runner detects truly empty tables",
+                    "empty",
+                    seed_state(conn),
+                    seed_state(conn) == "empty",
+                )
+                with conn.transaction(force_rollback=True):
+                    conn.execute(
+                        "INSERT INTO courier_company(company_name) VALUES (%s)",
+                        ("TEST-PARTIAL-INIT",),
+                    )
+                    try:
+                        seed_state(conn)
+                        rejected = False
+                    except ValueError:
+                        rejected = True
+                    record(
+                        "INIT-PARTIAL",
+                        "Only company exists: runner refuses partial initialization",
+                        "ValueError",
+                        "ValueError" if rejected else "accepted",
+                        rejected,
+                    )
+                    # 原 SQL 也必须拒绝部分基础数据，不能只保护运行器。
+                    try:
+                        with conn.transaction():
+                            conn.execute(
+                                (ROOT / "sql/20_seed.sql")
+                                .read_text(encoding="utf-8")
+                                .replace("BEGIN;", "")
+                                .replace("COMMIT;", "")
+                            )
+                        code = None
+                    except psycopg.Error as exc:
+                        code = exc.sqlstate
+                    record(
+                        "SEED-PARTIAL-GUARD",
+                        "Direct seed refuses an existing company row",
+                        "P0001",
+                        code,
+                        code == "P0001",
+                    )
+                with conn.transaction(force_rollback=True):
+                    conn.execute(
+                        "ALTER TABLE parcel DROP CONSTRAINT uq_parcel_company_tracking"
+                    )
+                    try:
+                        assert_schema(conn)
+                        rejected = False
+                    except ValueError:
+                        rejected = True
+                    record(
+                        "INIT-SCHEMA-DRIFT",
+                        "Remove company/tracking unique constraint in rollback transaction",
+                        "Rejected",
+                        rejected,
+                        rejected,
+                    )
         schema_and_data(conn)
         query_evidence(conn)
+        crud = demonstrate(conn)
+        record(
+            "DML-CUSTOMER",
+            "Create account/customer/student, update phone, delete unreferenced test data; rollback",
+            "Valid subtype and no residual rows",
+            crud,
+            crud["passed"],
+        )
+        conn.execute((ROOT / "sql/30_queries.sql").read_text(encoding="utf-8"))
+        record(
+            "DML-ROLLBACK",
+            "Run locked exception registration/resolution, CRUD and rollback",
+            "160 parcels / 12 exceptions / 268 events / original phone",
+            fetch(
+                conn,
+                "SELECT (SELECT COUNT(*) FROM parcel), (SELECT COUNT(*) FROM exception_record), (SELECT COUNT(*) FROM parcel_event), (SELECT phone FROM customer WHERE customer_id=1)",
+            ),
+            fetch(
+                conn,
+                "SELECT (SELECT COUNT(*) FROM parcel), (SELECT COUNT(*) FROM exception_record), (SELECT COUNT(*) FROM parcel_event), (SELECT phone FROM customer WHERE customer_id=1)",
+            )
+            == [(160, 12, 268, "13800000001")],
+        )
         plan_queries = [
             "SELECT parcel_id,arrived_at FROM parcel WHERE customer_id=1 ORDER BY arrived_at",
             "SELECT parcel_id FROM parcel WHERE status='WAITING' AND arrived_at<CURRENT_TIMESTAMP-INTERVAL '3 days'",
@@ -850,6 +1026,7 @@ def main() -> None:
                 indent=2,
             ),
             encoding="utf-8",
+            newline="\n",
         )
         record(
             "INDEX-PLANS",

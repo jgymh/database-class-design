@@ -11,6 +11,7 @@ from db_common import connect
 
 
 def verify(conn: psycopg.Connection, anchor: dict | None = None) -> dict:
+    """逐行重算哈希，并在提供先前锚点时校验链头。"""
     rows = conn.execute(
         """SELECT log_id,
         (extract(epoch FROM occurred_at)*1000000)::BIGINT,
@@ -74,6 +75,7 @@ def verify(conn: psycopg.Connection, anchor: dict | None = None) -> dict:
 
 
 def main() -> None:
+    """解析参数、执行校验并按实际结果返回退出码。"""
     parser = argparse.ArgumentParser()
     parser.add_argument("--anchor", type=Path, help="核对此前外部归档的 JSON 链头")
     parser.add_argument(
@@ -86,7 +88,9 @@ def main() -> None:
     with connect(autocommit=True) as conn:
         result = verify(conn, anchor)
     if args.write_anchor and result["valid"]:
-        args.write_anchor.write_text(json.dumps(result, indent=2), encoding="utf-8")
+        args.write_anchor.write_text(
+            json.dumps(result, indent=2), encoding="utf-8", newline="\n"
+        )
     print(json.dumps(result, ensure_ascii=False, indent=2))
     if not result["valid"]:
         raise SystemExit(1)

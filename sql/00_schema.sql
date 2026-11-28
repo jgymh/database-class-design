@@ -1,5 +1,6 @@
 -- 00_schema.sql
 -- Purpose: 14 tables from docs/04_数据字典.md; author: B.
+-- Dependencies: none; first script.
 -- Order: 00 -> 10 -> 20 -> 30 -> 40 -> 50 -> 60.
 -- Non-destructive rerun. Schema compatibility is checked by validate_b.py.
 BEGIN;

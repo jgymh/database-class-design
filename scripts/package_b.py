@@ -2,17 +2,30 @@
 
 import hashlib
 import json
-import subprocess
 import zipfile
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from db_common import ROOT
+from source_snapshot import snapshot
 
 
 def main() -> None:
+    """白名单打包，逐文件核对 ZIP 摘要并输出可校验的交付包。"""
     files = set((ROOT / "sql").rglob("*.sql"))
-    for suffix in ["*.py", "*.txt", "*.sql"]:
+    # 运行器会读冻结字典；交付包必须同时带上未改动的权威输入。
+    files.update(
+        ROOT / name
+        for name in [
+            ".gitattributes",
+            ".editorconfig",
+            ".gitignore",
+            "CONTRIBUTING.md",
+            "docs/contract.md",
+            "docs/04_数据字典.md",
+        ]
+    )
+    for suffix in ["*.py", "*.txt", "*.sql", "*.example"]:
         files.update((ROOT / "scripts").rglob(suffix))
     files.update((ROOT / "docs").glob("B_*.md"))
     files.update((ROOT / "docs/工作日志").glob("2026-11-28_B*.md"))
@@ -37,12 +50,7 @@ def main() -> None:
         project="database-class-design",
         scope="B database source and observed evidence",
         built_at=datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(),
-        base_commit=subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
-        ).strip(),
-        branch=subprocess.check_output(
-            ["git", "branch", "--show-current"], cwd=ROOT, text=True
-        ).strip(),
+        source=snapshot(),
         source_state="Local working tree; no remote push or peer review implied",
         files=entries,
     )
@@ -65,7 +73,7 @@ def main() -> None:
             )
     digest = hashlib.sha256(target.read_bytes()).hexdigest()
     target.with_suffix(".zip.sha256").write_text(
-        digest + "  " + target.name + "\n", encoding="utf-8"
+        digest + "  " + target.name + "\n", encoding="utf-8", newline="\n"
     )
     print(
         json.dumps(

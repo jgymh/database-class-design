@@ -1,5 +1,6 @@
 """将真实 SQL 输出排成证据图；这些 PNG 不是应用界面截图。"""
 
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -10,9 +11,13 @@ from db_common import ROOT
 
 OUT = ROOT / "assets/b_evidence"
 FONT = Path("C:/Windows/Fonts/msyh.ttc")
+RENDER_IMAGES = False
 
 
 def make_image(name: str, title: str, lines: list[str]) -> None:
+    """仅在显式选择时排版 SQL 输出图；不进行界面截图。"""
+    if not RENDER_IMAGES:
+        return
     font = ImageFont.truetype(str(FONT), 21)
     heading = ImageFont.truetype(str(FONT), 30)
     wrapped = []
@@ -41,6 +46,13 @@ def make_image(name: str, title: str, lines: list[str]) -> None:
 
 
 def main() -> None:
+    """默认更新文本验收记录；用户提供的原始截图不会被更改。"""
+    global RENDER_IMAGES
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--render-images", action="store_true", help="另外生成非界面截图的输出整理图"
+    )
+    RENDER_IMAGES = parser.parse_args().render_images
     records = json.loads((OUT / "test_records.json").read_text(encoding="utf-8"))
     env = json.loads((OUT / "environment.json").read_text(encoding="utf-8"))
     make_image(
@@ -113,7 +125,7 @@ def main() -> None:
         "",
         f"本次 {len(records)} 项记录，{sum(r['passed'] for r in records)} 项通过。完整输入、预期、实际结果和执行时间见 `test_records.json`。",
         "",
-        "以下记录由自动化脚本实际执行；不代表人工评审或 C 的端到端验收。PNG 为真实输出整理图，不是界面截图。",
+        "以下记录由自动化脚本实际执行；不代表人工评审或 C 的端到端验收。GUI_01/02 是用户提供的原始截图。首轮 22 张输出整理图已移至 history/初轮输出整理图/，不能当作本轮测试截图。本轮以 JSON、CSV 为证据，脚本默认只更新本 Markdown。",
         "",
         "| 编号 | 预期 | 实际摘要 | 结论 |",
         "| --- | --- | --- | --- |",
@@ -135,9 +147,11 @@ def main() -> None:
             )
             + " |"
         )
-    (OUT / "验收记录.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    (OUT / "验收记录.md").write_text(
+        "\n".join(md) + "\n", encoding="utf-8", newline="\n"
+    )
     print(
-        f"Rendered real-output evidence images and acceptance record for {len(records)} checks."
+        f"Updated acceptance record for {len(records)} checks; render_images={RENDER_IMAGES}."
     )
 
 

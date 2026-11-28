@@ -20,6 +20,7 @@ def load_env() -> None:
 
 
 def connect(*, autocommit: bool = False) -> psycopg.Connection:
+    """读取本地连接配置并建立 PostgreSQL 连接。"""
     load_env()
     dsn = os.environ.get("B_DATABASE_URL", os.environ.get("DATABASE_URL"))
     if not dsn:

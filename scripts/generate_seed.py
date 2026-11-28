@@ -16,6 +16,7 @@ REFERENCE_TIME = None
 
 
 def literal(value: object) -> str:
+    """序列化生成器内部的虚构值；运行时用户输入另用绑定参数。"""
     if value is None:
         return "NULL"
     if isinstance(value, bool):
@@ -29,6 +30,7 @@ def literal(value: object) -> str:
 
 
 def main() -> None:
+    """生成同一事务时间基准下的虚构数据及对应事件。"""
     global REFERENCE_TIME
     load_env()
     hmac_key = bytes.fromhex(os.environ["PICKUP_CODE_HMAC_KEY"])
@@ -42,19 +44,42 @@ def main() -> None:
     cipher = AESGCM(aes_key)
     lines = [
         "-- 20_seed.sql",
-        "-- 用途：虚构测试数据；作者：B；依赖：00、10。",
+        "-- 用途：虚构测试数据；作者：B；依赖：00、10；顺序：20。",
         "-- 由 scripts/generate_seed.py 生成；密码摘要与密文不是密钥。",
         "-- C 联调时用本机 .env 重新生成；不要把演示密文当成生产数据。",
         "-- 仅空业务库可初始化；重复执行会明确拒绝，不会重置现有数据。",
         "BEGIN;",
         "SET LOCAL TIME ZONE 'Asia/Shanghai';",
-        "DO $$ BEGIN IF EXISTS (SELECT 1 FROM account) OR EXISTS (SELECT 1 FROM parcel) "
+        "DO $$ BEGIN IF "
+        + " OR ".join(
+            f"EXISTS (SELECT 1 FROM {table})"
+            for table in [
+                "account",
+                "customer",
+                "student_customer",
+                "staff_customer",
+                "employee",
+                "courier_company",
+                "storage_area",
+                "storage_slot",
+                "parcel",
+                "pickup_record",
+                "exception_record",
+                "parcel_event",
+                "login_attempt",
+                "security_audit_log",
+            ]
+        )
+        + " "
         "THEN RAISE EXCEPTION 'Seed requires empty business tables; use a fresh validation database'; "
         "END IF; END $$;",
     ]
 
     def insert(table: str, columns: list[str], rows: list[tuple]) -> None:
-        lines.append(f"INSERT INTO {table} ({', '.join(columns)}) VALUES")
+        """输出显式列清单；表与列均为生成器内的固定标识符。"""
+        lines.append(
+            f"INSERT INTO {table} (\n    " + ",\n    ".join(columns) + "\n) VALUES"
+        )
         lines.append(
             ",\n".join(
                 "    (" + ", ".join(literal(v) for v in row) + ")" for row in rows
@@ -260,6 +285,31 @@ def main() -> None:
                 "测试处理完成" if resolved else None,
             )
         )
+        events.append(
+            (
+                len(events) + 1,
+                i,
+                "EXCEPTION_OPEN",
+                "WAITING",
+                "WAITING",
+                1,
+                reported,
+                "虚构异常登记事件",
+            )
+        )
+        if resolved:
+            events.append(
+                (
+                    len(events) + 1,
+                    i,
+                    "EXCEPTION_RESOLVE",
+                    "WAITING",
+                    "WAITING",
+                    2,
+                    reported + timedelta(hours=1),
+                    "虚构异常处理事件",
+                )
+            )
     insert(
         "exception_record",
         [
@@ -337,10 +387,19 @@ def main() -> None:
         target_id = (
             i if action == "LOGIN" else (71 + (i - 35) if action == "PICKUP" else i)
         )
+        occurred_at = now - timedelta(hours=41 - i)
+        actor = 41
+        if action == "LOGIN":
+            attempt = login_rows[i - 19]
+            # i=19..28 对应失败尝试1..10；i=29..34对应成功尝试11..16。
+            target_id, actor, occurred_at = attempt[1], attempt[1], attempt[3]
+        elif action == "PICKUP":
+            pickup = pickups[i - 35]
+            actor, occurred_at = pickup[2] + 40, pickup[3]
         audit_rows.append(
             (
-                now - timedelta(hours=41 - i),
-                41,
+                occurred_at,
+                actor,
                 action,
                 target_type,
                 target_id,
@@ -387,7 +446,9 @@ def main() -> None:
             f"SELECT setval(pg_get_serial_sequence('{table}', '{column}'), (SELECT max({column}) FROM {table}));"
         )
     lines += ["COMMIT;", ""]
-    (ROOT / "sql/20_seed.sql").write_text("\n".join(lines), encoding="utf-8")
+    (ROOT / "sql/20_seed.sql").write_text(
+        "\n".join(lines), encoding="utf-8", newline="\n"
+    )
     print(
         "Generated synthetic seed SQL: 44 accounts, 40 customers, 160 parcels; secrets not printed."
     )

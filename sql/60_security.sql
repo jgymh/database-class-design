@@ -1,5 +1,5 @@
 -- 60_security.sql
--- 用途：最小权限组角色、只追加审计、只读视图与 RLS；作者：B；依赖：00—50。
+-- 用途：最小权限组角色、只追加审计、只读视图与 RLS；作者：B；依赖：00—50；顺序：60。
 -- 组角色 NOLOGIN，不在 SQL 中保存密码。后端连接账号及成员关系由部署方单独配置。
 BEGIN;
 DO $$
@@ -30,13 +30,24 @@ GRANT SELECT ON account, customer, student_customer, staff_customer, employee,
     exception_record, parcel_event, login_attempt, security_audit_log TO app_staff;
 GRANT INSERT, UPDATE ON parcel, exception_record TO app_staff;
 GRANT INSERT ON pickup_record, parcel_event, login_attempt, security_audit_log TO app_staff;
-GRANT UPDATE (failed_attempts, locked_until) ON account TO app_staff;
+GRANT UPDATE (
+    failed_attempts,
+    locked_until
+) ON account TO app_staff;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_staff;
 REVOKE UPDATE, DELETE, TRUNCATE ON security_audit_log, login_attempt FROM app_staff;
 
 -- 用户角色仅可读本人安全列与脱敏视图，不可读取账号表、摘要和密文。
-GRANT SELECT (parcel_id, company_id, tracking_no, customer_id, area_id, slot_no, status, arrived_at)
-    ON parcel TO app_customer;
+GRANT SELECT (
+    parcel_id,
+    company_id,
+    tracking_no,
+    customer_id,
+    area_id,
+    slot_no,
+    status,
+    arrived_at
+) ON parcel TO app_customer;
 GRANT SELECT ON customer_parcel_masked_view TO app_customer;
 GRANT SELECT ON overdue_parcels_view, company_parcel_statistics_view,
     customer_parcel_masked_view, security_event_statistics_view TO app_staff;

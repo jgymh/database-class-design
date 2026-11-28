@@ -76,7 +76,8 @@ AS $$
             public.audit_row_hash(l) AS computed_hash
         FROM public.security_audit_log AS l
     )
-    SELECT log_id,
+    SELECT
+        log_id,
         CASE WHEN stored_previous <> expected_previous
             THEN 'PREVIOUS_HASH_MISMATCH' ELSE 'ROW_HASH_MISMATCH' END
     FROM checked

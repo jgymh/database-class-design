@@ -1,0 +1,9 @@
+# B 的 SQL、工具和证据遵循 .editorconfig 的 LF；二进制自动识别。
+.gitattributes text eol=lf
+*.sql text eol=lf
+scripts/*.py text eol=lf
+scripts/*.txt text eol=lf
+scripts/*.example text eol=lf
+docs/B_*.md text eol=lf
+docs/工作日志/2026-11-28_B*.md text eol=lf
+assets/b_evidence/** text=auto eol=lf
