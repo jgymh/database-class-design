@@ -14,11 +14,15 @@ B 已依据冻结 v1.0 契约和 A 的数据字典实现 14 张表、初始化�
 | `sql/50_transactions.sql` | 数据库侧入库与取件事务函数，三个并发实验的 SQL 次序说明 |
 | `sql/60_security.sql` | 三个 NOLOGIN 组角色、最小权限、只追加日志、RLS 策略 |
 | `scripts/generate_seed.py` | 从本机环境密钥生成种子数据；不输出口令或取件码 |
-| `scripts/run_b.py` | 按编号执行全部 SQL，已有数据时跳过种子，不自动清库 |
+| `scripts/run_b.py` | 按编号部署，核对冻结字典、键和枚举；识别空库、已初始化库及不完整数据；不自动清库 |
+| `scripts/demo_customer_crud.py` | 参数化创建账号、用户及唯一学生子类，修改联系方式、删除未引用测试用户，最终回滚 |
+| `scripts/schema_contract.py` | 直接读取 A 的字典和冻结契约，检查字段、键、删除策略、枚举和条件唯一索引 |
 | `scripts/validate_b.py` | 新建专用验证库，执行约束、查询、视图、权限、事务、并发与复跑验证 |
 | `scripts/verify_audit.py` | 独立 Python 重算哈希，可核对此前归档的链头 |
 
-建表、索引、函数、视图和权限定义可重复执行。种子脚本单独执行时要求空业务表；运行器在已有账号数据时跳过它。脚本不会用 DROP 或 TRUNCATE 自动清除已有业务数据。若需重新生成完整数据，应由操作者明确选用新建数据库。
+建表、索引、函数、视图和权限定义可重复执行。种子脚本检查全部 14 张表，只向空库导入。运行器在基础数据齐备的非空库中保留数据并跳过种子；只有部分基础数据时停止，不能把“账号表有数据”当成初始化成功。该检查不表示任意已有库都符合样例数量或应用规则。运行器只执行 30 的查询段；可回滚 DML 另在虚构种子库执行。
+
+为兼顾可重复部署和历史数据保护，使用 `CREATE TABLE IF NOT EXISTS`，并在 00/10 后检查实际目录；不采用自动 DROP 重建。字段、键或枚举漂移时明确停止，不能静默兼容。只更新定义可用 `python scripts/run_b.py --definitions-only`，不导入种子也不运行演示 DML。
 
 ## 本地运行
 
@@ -27,21 +31,30 @@ B 已依据冻结 v1.0 契约和 A 的数据字典实现 14 张表、初始化�
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r scripts/requirements-b.txt
+# 首次配置且不存在 .env 时复制；已有本地配置保留。
+if (-not (Test-Path .env)) { Copy-Item scripts/b.env.example .env }
+# 填写 .env，并先用 PostgreSQL 的 createdb 创建 UTF8 空库，再运行以下命令。
 .\.venv\Scripts\python.exe scripts/generate_seed.py
 .\.venv\Scripts\python.exe scripts/run_b.py
+.\.venv\Scripts\python.exe scripts/demo_customer_crud.py
 .\.venv\Scripts\python.exe scripts/validate_b.py
 .\.venv\Scripts\python.exe scripts/verify_audit.py
+.\.venv\Scripts\python.exe scripts/render_b_evidence.py
 ```
 
 先在不提交的 `.env` 中设置 `B_DATABASE_URL`（管理员或具备本次初始化权限的连接）、`PICKUP_CODE_HMAC_KEY`、`PICKUP_CODE_AES_KEY` 和 `SEED_PASSWORD`。没有 B 专用连接时，脚本使用 `DATABASE_URL`。本次电脑的连接和密钥已经配置在本地，未写入提交文件。
 
 两个取件码密钥均采用 32 字节十六进制文本；测试口令至少 16 个字符。所有测试账号使用该测试口令，但每个账号独立生成 Argon2id 盐。`.env` 与 `.venv/` 受现有 `.gitignore` 排除。
 
+2026-11-28 整改后的本机演示库是 `campus_parcel_b_demo_20261128`，B 脚本的本地默认连接已切换至此库。旧 `campus_parcel` 库及 DBeaver 原连接保留，原始两张截图仍对应旧库，不能改称新库截图。`delivery_checks.json` 记录了新库从空库初始化、重复执行、只部署定义及独立审计命令的实际结果。新库只用于演示，故障与篡改实验仍使用独立验证库。
+
 `validate_b.py` 需要建库和建角色权限。它只在新建、带时间后缀的 `campus_parcel_b_verify_...` 数据库中做故障、篡改和并发实验，验证库保留供复核。`campus_parcel` 项目库不执行这些破坏性实验。证据目录保存最近一次完整验证结果，后续运行会更新它。
 
 ## 初始化数据与查询口径
 
 初始化包括 44 个账号、40 个校园用户（30 学生、10 教职工）、4 名工作人员（含管理员）、4 家公司、3 个区域、100 个货位、160 件包裹（70 待取、75 已取、15 退回）、75 条取件记录、12 条异常、20 条登录尝试、40 条安全审计。姓名、学号、手机号和运单号均为虚构测试值。
+
+业务事件共 268 条，包括 160 入库、75 取件、15 退回、12 异常登记和 6 异常解决。异常事件与异常表的人员、时间逐条核对；成功取件和登录审计样例与各自来源记录对应。旧库的初始化样例保留原状，未通过改写已有审计历史来修正样例。
 
 用户 1 有 12 件包裹，用户 39、40 无包裹，公司 4 无业务；共有 97 个启用货位，70 个当前被占用。Q7 的平均值为 160/40=4，包含零收件用户。Q9 分别按入库、取件时间按上海时区分月。Q11 以启用货位为分母。Q13 只统计审计表近 7 天的 DENIED/FAILED：初始化样例分别为登录失败 10、核验失败 10、越权拒绝 8。
 
@@ -64,6 +77,8 @@ COMMIT
 ```
 
 核验失败时应保留失败日志，不能在写完日志后又无条件回滚整个失败尝试。失败锁定对象、计数位置和应用返回方式仍需 C 按契约落实；本次没有复用账号的登录失败字段来冒充取件失败计数。
+
+异常登记、处理也要先锁同一条 `parcel`，并在该事务中写 `exception_record` 和 `parcel_event`；处理完成追加 `EXCEPTION_RESOLVE` 成功审计。30 的回滚示例演示了这一次序。新增校园用户示例在一个事务创建账号、父类和唯一学生子类，使用新生成的 Argon2id 盐和绑定参数；不复制其他账号摘要，不删除已有历史用户。
 
 生成器的取件码格式为 HMAC-SHA256 的 64 位小写十六进制摘要，密文为 `v1:` 加 URL-safe Base64，解码后是 12 字节随机 nonce、AES-256-GCM 密文与 16 字节认证标签，AAD 为空。该格式可容纳在字典的 VARCHAR(128) 中；这是 B 的测试数据编码，需由 C 评审并采用或通过契约流程变更。换电脑联调前，使用当地 `.env` 重新生成种子并导入新库；不能指望其他环境的密钥解开已提交的演示密文。
 
@@ -106,8 +121,12 @@ RLS 的用户编号由可信后端 `SET LOCAL app.current_customer_id` 写入，
 
 `idx_parcel_customer_time`、`idx_parcel_status_time`、`idx_exception_parcel_status` 已建立。两条查询均保留默认规划器下索引前后的 EXPLAIN ANALYZE 与 BUFFERS；当前 160 条包裹数据下仍采用顺序扫描，没有强制关闭顺序扫描，也没有据此声称提速。
 
-结果 JSON、CSV 与由真实输出排版的 22 张 PNG 证据图位于 `assets/b_evidence/`。其中新增的 `GUI_01_环境与数据.png`、`GUI_02_公司统计视图.png` 是两张原始 DBeaver 界面截图；其余 PNG 为结果整理图。截图对应的 SQL 位于 `scripts/gui/`，采集信息见 `gui_screenshots.json`。
+最新结果 JSON、13 个查询 CSV 位于 `assets/b_evidence/`。首轮 66 项记录与 22 张输出整理图已归档到 `history/`；原始 `GUI_01_环境与数据.png`、`GUI_02_公司统计视图.png` 及采集信息保留，不作为本轮截图。`render_b_evidence.py` 默认只生成文本验收记录，不自动截图或重新生成 PNG。
 
-补充验收已验证正常入库、审计写入失败时整笔取件回滚、视图与基表一致、重复导入种子被拒绝，最近一轮共 66 项记录，全部符合预期。双会话逐步复现脚本位于 `sql/labs/`，操作说明见 `B_并发实验复现与录制.md`。完整系统与双会话现场视频仍由 C 按总视频安排录制，不能把静态截图视为已录完视频。
+最近一轮共 75 项记录，全部符合预期，新增初始化保护、字典约束核对、事件和审计事实对应、新增用户及回滚 DML 检查。死锁后的升序重试由两个同时启动的会话执行，记录各自实际结果。代码身份记录真实 HEAD、工作区状态及各源文件 SHA-256，不再固定填写开发前旧提交号。
+
+双会话逐步复现脚本位于 `sql/labs/`，操作说明见 `B_并发实验复现与录制.md`。查询导出符合课程“截图或导出结果”的证据方式；团队清单要求的补充现场截图、并发片段仍待用户手工截图、C 统一录制，不标为已经完成。助手只准备画面和说明截取范围，用户截图发送后再命名归档。
+
+交付 ZIP 同时包含未改动的冻结契约、数据字典、贡献规范及格式配置，避免解压后缺失检查输入。无 Git 元数据的解压目录仍能记录文件摘要；需要完整 Git 历史时使用仓库外的 bundle。本次规范复查、整改及待协作状态见 `B_规范复查与整改记录.md`。
 
 B 的实现和证据留在本地 `feature/b-sql`，本次未代替 A 修改报告正文，也未向远端推送或代替组员进行评审。今日工作过程与待协作事项见 `工作日志/2026-11-28_B数据库开发工作日志.md`。
