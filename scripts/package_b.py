@@ -1,0 +1,84 @@
+"""打包 B 的源码和证据，使用明确的文件范围排除本机配置。"""
+
+import hashlib
+import json
+import subprocess
+import zipfile
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from db_common import ROOT
+
+
+def main() -> None:
+    files = set((ROOT / "sql").rglob("*.sql"))
+    for suffix in ["*.py", "*.txt", "*.sql"]:
+        files.update((ROOT / "scripts").rglob(suffix))
+    files.update((ROOT / "docs").glob("B_*.md"))
+    files.update((ROOT / "docs/工作日志").glob("2026-11-28_B*.md"))
+    files.update(p for p in (ROOT / "assets/b_evidence").rglob("*") if p.is_file())
+    forbidden = {".env", ".git", ".venv", "__pycache__"}
+    files = sorted(
+        p
+        for p in files
+        if not any(part in forbidden for part in p.relative_to(ROOT).parts)
+    )
+    entries = []
+    for path in files:
+        data = path.read_bytes()
+        entries.append(
+            dict(
+                path=path.relative_to(ROOT).as_posix(),
+                bytes=len(data),
+                sha256=hashlib.sha256(data).hexdigest(),
+            )
+        )
+    manifest = dict(
+        project="database-class-design",
+        scope="B database source and observed evidence",
+        built_at=datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(),
+        base_commit=subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+        ).strip(),
+        branch=subprocess.check_output(
+            ["git", "branch", "--show-current"], cwd=ROOT, text=True
+        ).strip(),
+        source_state="Local working tree; no remote push or peer review implied",
+        files=entries,
+    )
+    target_dir = ROOT.parent / "交付"
+    target_dir.mkdir(exist_ok=True)
+    target = target_dir / "B_数据库交付_2026-11-28.zip"
+    with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(
+            "B_delivery_manifest.json",
+            json.dumps(manifest, ensure_ascii=False, indent=2),
+        )
+        for path in files:
+            archive.write(path, path.relative_to(ROOT).as_posix())
+    with zipfile.ZipFile(target) as archive:
+        assert archive.testzip() is None
+        for entry in entries:
+            assert (
+                hashlib.sha256(archive.read(entry["path"])).hexdigest()
+                == entry["sha256"]
+            )
+    digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    target.with_suffix(".zip.sha256").write_text(
+        digest + "  " + target.name + "\n", encoding="utf-8"
+    )
+    print(
+        json.dumps(
+            dict(
+                output=str(target),
+                files=len(entries),
+                bytes=target.stat().st_size,
+                sha256=digest,
+            ),
+            ensure_ascii=False,
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()
