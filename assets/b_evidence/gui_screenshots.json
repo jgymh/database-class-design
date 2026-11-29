@@ -1,0 +1,32 @@
+{
+  "tool": "DBeaver 26.2.3",
+  "driver": "PostgreSQL JDBC 42.7.13",
+  "database": "campus_parcel",
+  "role": "b_evidence_20261128 (report_reader)",
+  "capture_type": "User supplied original DBeaver screenshots; no image editing",
+  "files": [
+    {
+      "file": "GUI_01_环境与数据.png",
+      "sql": "scripts/gui/B_GUI_环境与数据.sql",
+      "observed": "17.12; campus_parcel; 14 tables; 160 parcels; WAITING70/PICKED_UP75/RETURNED15",
+      "source": "User captured and supplied; original pixels preserved",
+      "source_attachment": "codex-clipboard-f0f85ece-60f6-40c2-950a-c98a18276beb.png",
+      "sha256": "2a591647a5ee850ff5bc2ea697c5eebfdd0193b6e78a5f2d3d5ec922d87e444f",
+      "query_executed_at_local": "2026-11-28 13:27:10 Asia/Shanghai (visible in screenshot)",
+      "reviewed": "SQL, seven result rows and execution status are legible"
+    },
+    {
+      "file": "GUI_02_公司统计视图.png",
+      "sql": "scripts/gui/B_GUI_视图与统计.sql",
+      "observed": "4 companies; inbound counts54/53/53/0; waiting24/23/23/0; picked25/25/25/0; returned5/5/5/0",
+      "source": "User captured and supplied; original pixels preserved",
+      "source_attachment": "codex-clipboard-c084483d-ac41-4392-803d-e60a9bdfec15.png",
+      "sha256": "94db680f415181e61f8daa76dbd5a554e1775d97fba70be5ffb98282c49a114c",
+      "query_executed_at_local": "2026-11-28 13:30:46 Asia/Shanghai (visible in screenshot)",
+      "reviewed": "SQL, all seven columns, four company rows including zero-business company, and execution status are legible"
+    }
+  ],
+  "workflow": "Assistant prepares UI; user captures; assistant names and archives supplied originals",
+  "initial_assistant_capture_at_utc": "2026-11-28T05:20:58.711Z",
+  "user_supplied_complete": true
+}

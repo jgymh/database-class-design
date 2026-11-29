@@ -1,0 +1,5 @@
+﻿parcel_id,company_name,tracking_no,name,status
+1,测试快递公司1,TEST-PARCEL-00001,测试用户01,WAITING
+4,测试快递公司1,TEST-PARCEL-00004,测试用户01,WAITING
+7,测试快递公司1,TEST-PARCEL-00007,测试用户01,WAITING
+10,测试快递公司1,TEST-PARCEL-00010,测试用户01,WAITING

@@ -1,0 +1,27 @@
+{
+  "submitted_at": "2026-11-28T15:35:36.662239+08:00",
+  "account": "flowlunch",
+  "repository": "jgymh/database-class-design",
+  "branch": "feature/b-sql",
+  "initial_uploaded_head": "422ec0eedf2e65a4056f27aca6804eed8d88cbfa",
+  "pr_url": "https://github.com/jgymh/database-class-design/pull/1",
+  "pr_number": 1,
+  "draft": true,
+  "state": "open",
+  "merged": false,
+  "base_commit": "866f33b4895366f76efb01e55be6819585a95327",
+  "base_branch": "main",
+  "validation_records": 75,
+  "validation_passed": 75,
+  "manual_gui_screenshots": 2,
+  "review_status": "Awaiting another team member; no approval or merge performed",
+  "documentation_followup": "After the initial upload, only work log, handoff status and this receipt are supplemented; use the GitHub branch for the latest head",
+  "local_only": [
+    ".env",
+    ".venv",
+    "local credentials and keys",
+    "installers",
+    "delivery ZIP and Git bundle"
+  ],
+  "preserved_local_uncommitted_change": "scripts/gui/B_GUI_视图与统计.sql: screenshot layout only; uploaded committed version matches tested digest"
+}

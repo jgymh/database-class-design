@@ -1,0 +1,258 @@
+{
+  "queries": [
+    "SELECT parcel_id,arrived_at FROM parcel WHERE customer_id=1 ORDER BY arrived_at",
+    "SELECT parcel_id FROM parcel WHERE status='WAITING' AND arrived_at<CURRENT_TIMESTAMP-INTERVAL '3 days'"
+  ],
+  "before": [
+    [
+      {
+        "Plan": {
+          "Node Type": "Sort",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 7.22,
+          "Total Cost": 7.25,
+          "Plan Rows": 12,
+          "Plan Width": 12,
+          "Actual Startup Time": 0.012,
+          "Actual Total Time": 0.013,
+          "Actual Rows": 12,
+          "Actual Loops": 1,
+          "Sort Key": [
+            "arrived_at"
+          ],
+          "Sort Method": "quicksort",
+          "Sort Space Used": 25,
+          "Sort Space Type": "Memory",
+          "Shared Hit Blocks": 5,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Seq Scan",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Relation Name": "parcel",
+              "Alias": "parcel",
+              "Startup Cost": 0.0,
+              "Total Cost": 7.0,
+              "Plan Rows": 12,
+              "Plan Width": 12,
+              "Actual Startup Time": 0.004,
+              "Actual Total Time": 0.009,
+              "Actual Rows": 12,
+              "Actual Loops": 1,
+              "Filter": "(customer_id = 1)",
+              "Rows Removed by Filter": 148,
+              "Shared Hit Blocks": 5,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 41,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.171,
+        "Triggers": [],
+        "Execution Time": 0.017
+      }
+    ],
+    [
+      {
+        "Plan": {
+          "Node Type": "Seq Scan",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Relation Name": "parcel",
+          "Alias": "parcel",
+          "Startup Cost": 0.0,
+          "Total Cost": 8.2,
+          "Plan Rows": 63,
+          "Plan Width": 4,
+          "Actual Startup Time": 0.003,
+          "Actual Total Time": 0.018,
+          "Actual Rows": 53,
+          "Actual Loops": 1,
+          "Filter": "(((status)::text = 'WAITING'::text) AND (arrived_at < (CURRENT_TIMESTAMP - '3 days'::interval)))",
+          "Rows Removed by Filter": 107,
+          "Shared Hit Blocks": 5,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning": {
+          "Shared Hit Blocks": 11,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.047,
+        "Triggers": [],
+        "Execution Time": 0.021
+      }
+    ]
+  ],
+  "after": [
+    [
+      {
+        "Plan": {
+          "Node Type": "Sort",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 7.22,
+          "Total Cost": 7.25,
+          "Plan Rows": 12,
+          "Plan Width": 12,
+          "Actual Startup Time": 0.013,
+          "Actual Total Time": 0.014,
+          "Actual Rows": 12,
+          "Actual Loops": 1,
+          "Sort Key": [
+            "arrived_at"
+          ],
+          "Sort Method": "quicksort",
+          "Sort Space Used": 25,
+          "Sort Space Type": "Memory",
+          "Shared Hit Blocks": 5,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Seq Scan",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Relation Name": "parcel",
+              "Alias": "parcel",
+              "Startup Cost": 0.0,
+              "Total Cost": 7.0,
+              "Plan Rows": 12,
+              "Plan Width": 12,
+              "Actual Startup Time": 0.004,
+              "Actual Total Time": 0.01,
+              "Actual Rows": 12,
+              "Actual Loops": 1,
+              "Filter": "(customer_id = 1)",
+              "Rows Removed by Filter": 148,
+              "Shared Hit Blocks": 5,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 15,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.092,
+        "Triggers": [],
+        "Execution Time": 0.019
+      }
+    ],
+    [
+      {
+        "Plan": {
+          "Node Type": "Seq Scan",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Relation Name": "parcel",
+          "Alias": "parcel",
+          "Startup Cost": 0.0,
+          "Total Cost": 8.2,
+          "Plan Rows": 63,
+          "Plan Width": 4,
+          "Actual Startup Time": 0.166,
+          "Actual Total Time": 0.18,
+          "Actual Rows": 53,
+          "Actual Loops": 1,
+          "Filter": "(((status)::text = 'WAITING'::text) AND (arrived_at < (CURRENT_TIMESTAMP - '3 days'::interval)))",
+          "Rows Removed by Filter": 107,
+          "Shared Hit Blocks": 5,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning": {
+          "Shared Hit Blocks": 18,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.096,
+        "Triggers": [],
+        "Execution Time": 0.184
+      }
+    ]
+  ]
+}

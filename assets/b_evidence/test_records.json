@@ -1,0 +1,2679 @@
+[
+  {
+    "case": "INIT-EMPTY",
+    "input": "Runner detects truly empty tables",
+    "expected": "empty",
+    "actual": "empty",
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.566276+08:00"
+  },
+  {
+    "case": "INIT-PARTIAL",
+    "input": "Only company exists: runner refuses partial initialization",
+    "expected": "ValueError",
+    "actual": "ValueError",
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.566276+08:00"
+  },
+  {
+    "case": "SEED-PARTIAL-GUARD",
+    "input": "Direct seed refuses an existing company row",
+    "expected": "P0001",
+    "actual": "P0001",
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.574716+08:00"
+  },
+  {
+    "case": "INIT-SCHEMA-DRIFT",
+    "input": "Remove company/tracking unique constraint in rollback transaction",
+    "expected": "Rejected",
+    "actual": true,
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.582188+08:00"
+  },
+  {
+    "case": "CONTRACT-KEYS",
+    "input": "Compare keys, RESTRICT, enums and partial uniques with frozen docs",
+    "expected": "14 tables / 87 columns / 12 enum checks",
+    "actual": {
+      "tables": 14,
+      "columns": 87,
+      "enum_checks": 12,
+      "issues": []
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.606172+08:00"
+  },
+  {
+    "case": "SCHEMA-14",
+    "input": "Compare PostgreSQL catalog with A data dictionary",
+    "expected": "14 identical table layouts",
+    "actual": {
+      "tables": 14,
+      "mismatches": []
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.609311+08:00"
+  },
+  {
+    "case": "SEED-COUNTS",
+    "input": "COUNT each business/security table",
+    "expected": {
+      "account": 44,
+      "customer": 40,
+      "student_customer": 30,
+      "staff_customer": 10,
+      "employee": 4,
+      "courier_company": 4,
+      "storage_area": 3,
+      "storage_slot": 100,
+      "parcel": 160,
+      "pickup_record": 75,
+      "exception_record": 12,
+      "parcel_event": 268,
+      "login_attempt": 20,
+      "security_audit_log": 40
+    },
+    "actual": {
+      "account": 44,
+      "customer": 40,
+      "student_customer": 30,
+      "staff_customer": 10,
+      "employee": 4,
+      "courier_company": 4,
+      "storage_area": 3,
+      "storage_slot": 100,
+      "parcel": 160,
+      "pickup_record": 75,
+      "exception_record": 12,
+      "parcel_event": 268,
+      "login_attempt": 20,
+      "security_audit_log": 40
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.610311+08:00"
+  },
+  {
+    "case": "SEED-STATUS",
+    "input": "Parcel status distribution",
+    "expected": {
+      "WAITING": 70,
+      "PICKED_UP": 75,
+      "RETURNED": 15
+    },
+    "actual": {
+      "RETURNED": 15,
+      "PICKED_UP": 75,
+      "WAITING": 70
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.611433+08:00"
+  },
+  {
+    "case": "SEED-EXCEPTION-EVENTS",
+    "input": "Match every exception open/resolve to actor and timestamp",
+    "expected": [],
+    "actual": [],
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.611433+08:00"
+  },
+  {
+    "case": "SEED-AUDIT-FACTS",
+    "input": "Successful pickup and login samples correspond to source records",
+    "expected": [],
+    "actual": [],
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.612434+08:00"
+  },
+  {
+    "case": "SEED-ZERO",
+    "input": "Find users with no parcels",
+    "expected": "Includes zero-parcel users",
+    "actual": [
+      [
+        39
+      ],
+      [
+        40
+      ]
+    ],
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.612434+08:00"
+  },
+  {
+    "case": "AUDIT-INITIAL",
+    "input": "verify_audit_chain()",
+    "expected": [],
+    "actual": [],
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.613433+08:00"
+  },
+  {
+    "case": "AUDIT-INDEPENDENT",
+    "input": "Python hashlib reserializes UTC microseconds and recomputes every SHA-256",
+    "expected": "40 valid rows",
+    "actual": {
+      "valid": true,
+      "row_count": 40,
+      "last_log_id": 80,
+      "last_row_hash": "66d1d798b758e5d0148fadde16aed4697fb9f7a9c33c883443ed56521a92f021",
+      "anchor_checked": false
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.614433+08:00"
+  },
+  {
+    "case": "SEED-CRYPTO",
+    "input": "Decrypt 160 fixture codes and compare HMAC; verify fixture Argon2id password",
+    "expected": "All valid; no plaintext codes/passwords printed",
+    "actual": {
+      "codes_checked": 160,
+      "valid": true,
+      "password_verified": true
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.651055+08:00"
+  },
+  {
+    "case": "Q1",
+    "input": "-- Q1 当前全部待取包裹。\nSELECT\n    parcel_id,\n    company_id,\n    tracking_no,\n    customer_id,\n    area_id,\n    slot_no,\n    arrived_at\nFROM parcel\nWHERE status = 'WAITING'\nORDER BY arrived_at, parcel_id;",
+    "expected": "Query executes; independently checked below",
+    "actual": {
+      "columns": [
+        "parcel_id",
+        "company_id",
+        "tracking_no",
+        "customer_id",
+        "area_id",
+        "slot_no",
+        "arrived_at"
+      ],
+      "rows": [
+        [
+          23,
+          2,
+          "TEST-PARCEL-00023",
+          12,
+          1,
+          "23",
+          "2026-11-20 03:03:31.583457+08:00"
+        ],
+        [
+          47,
+          2,
+          "TEST-PARCEL-00047",
+          36,
+          2,
+          "14",
+          "2026-11-20 03:03:31.583457+08:00"
+        ],
+        [
+          7,
+          1,
+          "TEST-PARCEL-00007",
+          1,
+          1,
+          "07",
+          "2026-11-20 07:03:31.583457+08:00"
+        ],
+        [
+          31,
+          1,
+          "TEST-PARCEL-00031",
+          20,
+          1,
+          "31",
+          "2026-11-20 07:03:31.583457+08:00"
+        ],
+        [
+          55,
+          1,
+          "TEST-PARCEL-00055",
+          7,
+          2,
+          "22",
+          "2026-11-20 07:03:31.583457+08:00"
+        ],
+        [
+          15,
+          3,
+          "TEST-PARCEL-00015",
+          4,
+          1,
+          "15",
+          "2026-11-20 11:03:31.583457+08:00"
+        ],
+        [
+          39,
+          3,
+          "TEST-PARCEL-00039",
+          28,
+          2,
+          "06",
+          "2026-11-20 11:03:31.583457+08:00"
+        ],
+        [
+          63,
+          3,
+          "TEST-PARCEL-00063",
+          15,
+          2,
+          "30",
+          "2026-11-20 11:03:31.583457+08:00"
+        ],
+        [
+          22,
+          1,
+          "TEST-PARCEL-00022",
+          11,
+          1,
+          "22",
+          "2026-11-21 04:03:31.583457+08:00"
+        ],
+        [
+          46,
+          1,
+          "TEST-PARCEL-00046",
+          35,
+          2,
+          "13",
+          "2026-11-21 04:03:31.583457+08:00"
+        ],
+        [
+          70,
+          1,
+          "TEST-PARCEL-00070",
+          22,
+          3,
+          "05",
+          "2026-11-21 04:03:31.583457+08:00"
+        ],
+        [
+          6,
+          3,
+          "TEST-PARCEL-00006",
+          1,
+          1,
+          "06",
+          "2026-11-21 08:03:31.583457+08:00"
+        ],
+        [
+          30,
+          3,
+          "TEST-PARCEL-00030",
+          19,
+          1,
+          "30",
+          "2026-11-21 08:03:31.583457+08:00"
+        ],
+        [
+          54,
+          3,
+          "TEST-PARCEL-00054",
+          6,
+          2,
+          "21",
+          "2026-11-21 08:03:31.583457+08:00"
+        ],
+        [
+          14,
+          2,
+          "TEST-PARCEL-00014",
+          3,
+          1,
+          "14",
+          "2026-11-21 12:03:31.583457+08:00"
+        ],
+        [
+          38,
+          2,
+          "TEST-PARCEL-00038",
+          27,
+          2,
+          "05",
+          "2026-11-21 12:03:31.583457+08:00"
+        ],
+        [
+          62,
+          2,
+          "TEST-PARCEL-00062",
+          14,
+          2,
+          "29",
+          "2026-11-21 12:03:31.583457+08:00"
+        ],
+        [
+          21,
+          3,
+          "TEST-PARCEL-00021",
+          10,
+          1,
+          "21",
+          "2026-11-22 05:03:31.583457+08:00"
+        ],
+        [
+          45,
+          3,
+          "TEST-PARCEL-00045",
+          34,
+          2,
+          "12",
+          "2026-11-22 05:03:31.583457+08:00"
+        ],
+        [
+          69,
+          3,
+          "TEST-PARCEL-00069",
+          21,
+          3,
+          "04",
+          "2026-11-22 05:03:31.583457+08:00"
+        ],
+        [
+          5,
+          2,
+          "TEST-PARCEL-00005",
+          1,
+          1,
+          "05",
+          "2026-11-22 09:03:31.583457+08:00"
+        ],
+        [
+          29,
+          2,
+          "TEST-PARCEL-00029",
+          18,
+          1,
+          "29",
+          "2026-11-22 09:03:31.583457+08:00"
+        ],
+        [
+          53,
+          2,
+          "TEST-PARCEL-00053",
+          5,
+          2,
+          "20",
+          "2026-11-22 09:03:31.583457+08:00"
+        ],
+        [
+          13,
+          1,
+          "TEST-PARCEL-00013",
+          2,
+          1,
+          "13",
+          "2026-11-22 13:03:31.583457+08:00"
+        ],
+        [
+          37,
+          1,
+          "TEST-PARCEL-00037",
+          26,
+          2,
+          "04",
+          "2026-11-22 13:03:31.583457+08:00"
+        ],
+        [
+          61,
+          1,
+          "TEST-PARCEL-00061",
+          13,
+          2,
+          "28",
+          "2026-11-22 13:03:31.583457+08:00"
+        ],
+        [
+          20,
+          2,
+          "TEST-PARCEL-00020",
+          9,
+          1,
+          "20",
+          "2026-11-23 06:03:31.583457+08:00"
+        ],
+        [
+          44,
+          2,
+          "TEST-PARCEL-00044",
+          33,
+          2,
+          "11",
+          "2026-11-23 06:03:31.583457+08:00"
+        ],
+        [
+          68,
+          2,
+          "TEST-PARCEL-00068",
+          20,
+          3,
+          "03",
+          "2026-11-23 06:03:31.583457+08:00"
+        ],
+        [
+          4,
+          1,
+          "TEST-PARCEL-00004",
+          1,
+          1,
+          "04",
+          "2026-11-23 10:03:31.583457+08:00"
+        ],
+        [
+          28,
+          1,
+          "TEST-PARCEL-00028",
+          17,
+          1,
+          "28",
+          "2026-11-23 10:03:31.583457+08:00"
+        ],
+        [
+          52,
+          1,
+          "TEST-PARCEL-00052",
+          4,
+          2,
+          "19",
+          "2026-11-23 10:03:31.583457+08:00"
+        ],
+        [
+          12,
+          3,
+          "TEST-PARCEL-00012",
+          1,
+          1,
+          "12",
+          "2026-11-23 14:03:31.583457+08:00"
+        ],
+        [
+          36,
+          3,
+          "TEST-PARCEL-00036",
+          25,
+          2,
+          "03",
+          "2026-11-23 14:03:31.583457+08:00"
+        ],
+        [
+          60,
+          3,
+          "TEST-PARCEL-00060",
+          12,
+          2,
+          "27",
+          "2026-11-23 14:03:31.583457+08:00"
+        ],
+        [
+          11,
+          2,
+          "TEST-PARCEL-00011",
+          1,
+          1,
+          "11",
+          "2026-11-24 03:03:31.583457+08:00"
+        ],
+        [
+          35,
+          2,
+          "TEST-PARCEL-00035",
+          24,
+          2,
+          "02",
+          "2026-11-24 03:03:31.583457+08:00"
+        ],
+        [
+          59,
+          2,
+          "TEST-PARCEL-00059",
+          11,
+          2,
+          "26",
+          "2026-11-24 03:03:31.583457+08:00"
+        ],
+        [
+          19,
+          1,
+          "TEST-PARCEL-00019",
+          8,
+          1,
+          "19",
+          "2026-11-24 07:03:31.583457+08:00"
+        ],
+        [
+          43,
+          1,
+          "TEST-PARCEL-00043",
+          32,
+          2,
+          "10",
+          "2026-11-24 07:03:31.583457+08:00"
+        ],
+        [
+          67,
+          1,
+          "TEST-PARCEL-00067",
+          19,
+          3,
+          "02",
+          "2026-11-24 07:03:31.583457+08:00"
+        ],
+        [
+          3,
+          3,
+          "TEST-PARCEL-00003",
+          1,
+          1,
+          "03",
+          "2026-11-24 11:03:31.583457+08:00"
+        ],
+        [
+          27,
+          3,
+          "TEST-PARCEL-00027",
+          16,
+          1,
+          "27",
+          "2026-11-24 11:03:31.583457+08:00"
+        ],
+        [
+          51,
+          3,
+          "TEST-PARCEL-00051",
+          3,
+          2,
+          "18",
+          "2026-11-24 11:03:31.583457+08:00"
+        ],
+        [
+          10,
+          1,
+          "TEST-PARCEL-00010",
+          1,
+          1,
+          "10",
+          "2026-11-25 04:03:31.583457+08:00"
+        ],
+        [
+          34,
+          1,
+          "TEST-PARCEL-00034",
+          23,
+          2,
+          "01",
+          "2026-11-25 04:03:31.583457+08:00"
+        ],
+        [
+          58,
+          1,
+          "TEST-PARCEL-00058",
+          10,
+          2,
+          "25",
+          "2026-11-25 04:03:31.583457+08:00"
+        ],
+        [
+          18,
+          3,
+          "TEST-PARCEL-00018",
+          7,
+          1,
+          "18",
+          "2026-11-25 08:03:31.583457+08:00"
+        ],
+        [
+          42,
+          3,
+          "TEST-PARCEL-00042",
+          31,
+          2,
+          "09",
+          "2026-11-25 08:03:31.583457+08:00"
+        ],
+        [
+          66,
+          3,
+          "TEST-PARCEL-00066",
+          18,
+          3,
+          "01",
+          "2026-11-25 08:03:31.583457+08:00"
+        ],
+        [
+          2,
+          2,
+          "TEST-PARCEL-00002",
+          1,
+          1,
+          "02",
+          "2026-11-25 12:03:31.583457+08:00"
+        ],
+        [
+          26,
+          2,
+          "TEST-PARCEL-00026",
+          15,
+          1,
+          "26",
+          "2026-11-25 12:03:31.583457+08:00"
+        ],
+        [
+          50,
+          2,
+          "TEST-PARCEL-00050",
+          2,
+          2,
+          "17",
+          "2026-11-25 12:03:31.583457+08:00"
+        ],
+        [
+          9,
+          3,
+          "TEST-PARCEL-00009",
+          1,
+          1,
+          "09",
+          "2026-11-26 05:03:31.583457+08:00"
+        ],
+        [
+          33,
+          3,
+          "TEST-PARCEL-00033",
+          22,
+          1,
+          "33",
+          "2026-11-26 05:03:31.583457+08:00"
+        ],
+        [
+          57,
+          3,
+          "TEST-PARCEL-00057",
+          9,
+          2,
+          "24",
+          "2026-11-26 05:03:31.583457+08:00"
+        ],
+        [
+          17,
+          2,
+          "TEST-PARCEL-00017",
+          6,
+          1,
+          "17",
+          "2026-11-26 09:03:31.583457+08:00"
+        ],
+        [
+          41,
+          2,
+          "TEST-PARCEL-00041",
+          30,
+          2,
+          "08",
+          "2026-11-26 09:03:31.583457+08:00"
+        ],
+        [
+          65,
+          2,
+          "TEST-PARCEL-00065",
+          17,
+          2,
+          "32",
+          "2026-11-26 09:03:31.583457+08:00"
+        ],
+        [
+          1,
+          1,
+          "TEST-PARCEL-00001",
+          1,
+          1,
+          "01",
+          "2026-11-26 13:03:31.583457+08:00"
+        ],
+        [
+          25,
+          1,
+          "TEST-PARCEL-00025",
+          14,
+          1,
+          "25",
+          "2026-11-26 13:03:31.583457+08:00"
+        ],
+        [
+          49,
+          1,
+          "TEST-PARCEL-00049",
+          38,
+          2,
+          "16",
+          "2026-11-26 13:03:31.583457+08:00"
+        ],
+        [
+          8,
+          2,
+          "TEST-PARCEL-00008",
+          1,
+          1,
+          "08",
+          "2026-11-27 06:03:31.583457+08:00"
+        ],
+        [
+          32,
+          2,
+          "TEST-PARCEL-00032",
+          21,
+          1,
+          "32",
+          "2026-11-27 06:03:31.583457+08:00"
+        ],
+        [
+          56,
+          2,
+          "TEST-PARCEL-00056",
+          8,
+          2,
+          "23",
+          "2026-11-27 06:03:31.583457+08:00"
+        ],
+        [
+          16,
+          1,
+          "TEST-PARCEL-00016",
+          5,
+          1,
+          "16",
+          "2026-11-27 10:03:31.583457+08:00"
+        ],
+        [
+          40,
+          1,
+          "TEST-PARCEL-00040",
+          29,
+          2,
+          "07",
+          "2026-11-27 10:03:31.583457+08:00"
+        ],
+        [
+          64,
+          1,
+          "TEST-PARCEL-00064",
+          16,
+          2,
+          "31",
+          "2026-11-27 10:03:31.583457+08:00"
+        ],
+        [
+          24,
+          3,
+          "TEST-PARCEL-00024",
+          13,
+          1,
+          "24",
+          "2026-11-27 14:03:31.583457+08:00"
+        ],
+        [
+          48,
+          3,
+          "TEST-PARCEL-00048",
+          37,
+          2,
+          "15",
+          "2026-11-27 14:03:31.583457+08:00"
+        ]
+      ],
+      "row_count": 70
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.655727+08:00"
+  },
+  {
+    "case": "Q2",
+    "input": "-- Q2 按公司、运单号片段和收件人条件检索。API 须绑定参数。\nSELECT\n    p.parcel_id,\n    cc.company_name,\n    p.tracking_no,\n    c.name,\n    p.status\nFROM parcel AS p\nJOIN courier_company AS cc ON cc.company_id = p.company_id\nJOIN customer AS c ON c.customer_id = p.customer_id\nWHERE cc.company_id = 1\n    AND p.tracking_no LIKE 'TEST-PARCEL-%'\n    AND c.customer_id = 1\nORDER BY p.parcel_id;",
+    "expected": "Query executes; independently checked below",
+    "actual": {
+      "columns": [
+        "parcel_id",
+        "company_name",
+        "tracking_no",
+        "name",
+        "status"
+      ],
+      "rows": [
+        [
+          1,
+          "测试快递公司1",
+          "TEST-PARCEL-00001",
+          "测试用户01",
+          "WAITING"
+        ],
+        [
+          4,
+          "测试快递公司1",
+          "TEST-PARCEL-00004",
+          "测试用户01",
+          "WAITING"
+        ],
+        [
+          7,
+          "测试快递公司1",
+          "TEST-PARCEL-00007",
+          "测试用户01",
+          "WAITING"
+        ],
+        [
+          10,
+          "测试快递公司1",
+          "TEST-PARCEL-00010",
+          "测试用户01",
+          "WAITING"
+        ]
+      ],
+      "row_count": 4
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.656738+08:00"
+  },
+  {
+    "case": "Q3",
+    "input": "-- Q3 指定用户的全部包裹及取件时间；未取件也保留。\nSELECT\n    p.parcel_id,\n    p.tracking_no,\n    p.status,\n    p.arrived_at,\n    pr.picked_up_at\nFROM parcel AS p\nLEFT JOIN pickup_record AS pr ON pr.parcel_id = p.parcel_id\nWHERE p.customer_id = 1\nORDER BY p.arrived_at, p.parcel_id;",
+    "expected": "Query executes; independently checked below",
+    "actual": {
+      "columns": [
+        "parcel_id",
+        "tracking_no",
+        "status",
+        "arrived_at",
+        "picked_up_at"
+      ],
+      "rows": [
+        [
+          7,
+          "TEST-PARCEL-00007",
+          "WAITING",
+          "2026-11-20 07:03:31.583457+08:00",
+          null
+        ],
+        [
+          6,
+          "TEST-PARCEL-00006",
+          "WAITING",
+          "2026-11-21 08:03:31.583457+08:00",
+          null
+        ],
+        [
+          5,
+          "TEST-PARCEL-00005",
+          "WAITING",
+          "2026-11-22 09:03:31.583457+08:00",
+          null
+        ],
+        [
+          4,
+          "TEST-PARCEL-00004",
+          "WAITING",
+          "2026-11-23 10:03:31.583457+08:00",
+          null
+        ],
+        [
+          12,
+          "TEST-PARCEL-00012",
+          "WAITING",
+          "2026-11-23 14:03:31.583457+08:00",
+          null
+        ],
+        [
+          11,
+          "TEST-PARCEL-00011",
+          "WAITING",
+          "2026-11-24 03:03:31.583457+08:00",
+          null
+        ],
+        [
+          3,
+          "TEST-PARCEL-00003",
+          "WAITING",
+          "2026-11-24 11:03:31.583457+08:00",
+          null
+        ],
+        [
+          10,
+          "TEST-PARCEL-00010",
+          "WAITING",
+          "2026-11-25 04:03:31.583457+08:00",
+          null
+        ],
+        [
+          2,
+          "TEST-PARCEL-00002",
+          "WAITING",
+          "2026-11-25 12:03:31.583457+08:00",
+          null
+        ],
+        [
+          9,
+          "TEST-PARCEL-00009",
+          "WAITING",
+          "2026-11-26 05:03:31.583457+08:00",
+          null
+        ],
+        [
+          1,
+          "TEST-PARCEL-00001",
+          "WAITING",
+          "2026-11-26 13:03:31.583457+08:00",
+          null
+        ],
+        [
+          8,
+          "TEST-PARCEL-00008",
+          "WAITING",
+          "2026-11-27 06:03:31.583457+08:00",
+          null
+        ]
+      ],
+      "row_count": 12
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.659723+08:00"
+  },
+  {
+    "case": "Q4",
+    "input": "-- Q4 公司入库量，包含尚无业务的公司。\nSELECT\n    cc.company_id,\n    cc.company_name,\n    COUNT(p.parcel_id) AS inbound_count\nFROM courier_company AS cc\nLEFT JOIN parcel AS p ON p.company_id = cc.company_id\nGROUP BY cc.company_id, cc.company_name\nORDER BY inbound_count DESC, cc.company_id;",
+    "expected": "Query executes; independently checked below",
+    "actual": {
+      "columns": [
+        "company_id",
+        "company_name",
+        "inbound_count"
+      ],
+      "rows": [
+        [
+          1,
+          "测试快递公司1",
+          54
+        ],
+        [
+          2,
+          "测试快递公司2",
+          53
+        ],
+        [
+          3,
+          "测试快递公司3",
+          53
+        ],
+        [
+          4,
+          "测试快递公司4",
+          0
+        ]
+      ],
+      "row_count": 4
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.660743+08:00"
+  },
+  {
+    "case": "Q5",
+    "input": "-- Q5 累计收件超过 5 件的用户。\nSELECT\n    c.customer_id,\n    c.name,\n    COUNT(p.parcel_id) AS parcel_count\nFROM customer AS c\nJOIN parcel AS p ON p.customer_id = c.customer_id\nGROUP BY c.customer_id, c.name\nHAVING COUNT(p.parcel_id) > 5\nORDER BY parcel_count DESC, c.customer_id;",
+    "expected": "Query executes; independently checked below",
+    "actual": {
+      "columns": [
+        "customer_id",
+        "name",
+        "parcel_count"
+      ],
+      "rows": [
+        [
+          1,
+          "测试用户01",
+          12
+        ]
+      ],
+      "row_count": 1
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.661750+08:00"
+  },
+  {
+    "case": "Q6",
+    "input": "-- Q6 尚无包裹业务的快递公司。\nSELECT\n    cc.company_id,\n    cc.company_name\nFROM courier_company AS cc\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM parcel AS p\n    WHERE p.company_id = cc.company_id\n)\nORDER BY cc.company_id;",
+    "expected": "Query executes; independently checked below",
+    "actual": {
+      "columns": [
+        "company_id",
+        "company_name"
+      ],
+      "rows": [
+        [
+          4,
+          "测试快递公司4"
+        ]
+      ],
+      "row_count": 1
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.662750+08:00"
+  },
+  {
+    "case": "Q7",
+    "input": "-- Q7 用户平均收件量包含零收件用户。\nWITH customer_counts AS (\n    SELECT\n        c.customer_id,\n        c.name,\n        COUNT(p.parcel_id) AS parcel_count\n    FROM customer AS c\n    LEFT JOIN parcel AS p ON p.customer_id = c.customer_id\n    GROUP BY c.customer_id, c.name\n)\nSELECT\n    customer_id,\n    name,\n    parcel_count\nFROM customer_counts\nWHERE parcel_count > (SELECT AVG(parcel_count) FROM customer_counts)\nORDER BY parcel_count DESC, customer_id;",
+    "expected": "Query executes; independently checked below",
+    "actual": {
+      "columns": [
+        "customer_id",
+        "name",
+        "parcel_count"
+      ],
+      "rows": [
+        [
+          1,
+          "测试用户01",
+          12
+        ]
+      ],
+      "row_count": 1
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.664741+08:00"
+  },
+  {
+    "case": "Q8",
+    "input": "-- Q8 入库超过 3 天且仍待取。\nSELECT\n    p.parcel_id,\n    cc.company_name,\n    p.tracking_no,\n    c.name,\n    p.arrived_at\nFROM parcel AS p\nJOIN courier_company AS cc ON cc.company_id = p.company_id\nJOIN customer AS c ON c.customer_id = p.customer_id\nWHERE p.status = 'WAITING'\n    AND p.arrived_at < CURRENT_TIMESTAMP - INTERVAL '3 days'\nORDER BY p.arrived_at, p.parcel_id;",
+    "expected": "Query executes; independently checked below",
+    "actual": {
+      "columns": [
+        "parcel_id",
+        "company_name",
+        "tracking_no",
+        "name",
+        "arrived_at"
+      ],
+      "rows": [
+        [
+          23,
+          "测试快递公司2",
+          "TEST-PARCEL-00023",
+          "测试用户12",
+          "2026-11-20 03:03:31.583457+08:00"
+        ],
+        [
+          47,
+          "测试快递公司2",
+          "TEST-PARCEL-00047",
+          "测试用户36",
+          "2026-11-20 03:03:31.583457+08:00"
+        ],
+        [
+          7,
+          "测试快递公司1",
+          "TEST-PARCEL-00007",
+          "测试用户01",
+          "2026-11-20 07:03:31.583457+08:00"
+        ],
+        [
+          31,
+          "测试快递公司1",
+          "TEST-PARCEL-00031",
+          "测试用户20",
+          "2026-11-20 07:03:31.583457+08:00"
+        ],
+        [
+          55,
+          "测试快递公司1",
+          "TEST-PARCEL-00055",
+          "测试用户07",
+          "2026-11-20 07:03:31.583457+08:00"
+        ],
+        [
+          15,
+          "测试快递公司3",
+          "TEST-PARCEL-00015",
+          "测试用户04",
+          "2026-11-20 11:03:31.583457+08:00"
+        ],
+        [
+          39,
+          "测试快递公司3",
+          "TEST-PARCEL-00039",
+          "测试用户28",
+          "2026-11-20 11:03:31.583457+08:00"
+        ],
+        [
+          63,
+          "测试快递公司3",
+          "TEST-PARCEL-00063",
+          "测试用户15",
+          "2026-11-20 11:03:31.583457+08:00"
+        ],
+        [
+          22,
+          "测试快递公司1",
+          "TEST-PARCEL-00022",
+          "测试用户11",
+          "2026-11-21 04:03:31.583457+08:00"
+        ],
+        [
+          46,
+          "测试快递公司1",
+          "TEST-PARCEL-00046",
+          "测试用户35",
+          "2026-11-21 04:03:31.583457+08:00"
+        ],
+        [
+          70,
+          "测试快递公司1",
+          "TEST-PARCEL-00070",
+          "测试用户22",
+          "2026-11-21 04:03:31.583457+08:00"
+        ],
+        [
+          6,
+          "测试快递公司3",
+          "TEST-PARCEL-00006",
+          "测试用户01",
+          "2026-11-21 08:03:31.583457+08:00"
+        ],
+        [
+          30,
+          "测试快递公司3",
+          "TEST-PARCEL-00030",
+          "测试用户19",
+          "2026-11-21 08:03:31.583457+08:00"
+        ],
+        [
+          54,
+          "测试快递公司3",
+          "TEST-PARCEL-00054",
+          "测试用户06",
+          "2026-11-21 08:03:31.583457+08:00"
+        ],
+        [
+          14,
+          "测试快递公司2",
+          "TEST-PARCEL-00014",
+          "测试用户03",
+          "2026-11-21 12:03:31.583457+08:00"
+        ],
+        [
+          38,
+          "测试快递公司2",
+          "TEST-PARCEL-00038",
+          "测试用户27",
+          "2026-11-21 12:03:31.583457+08:00"
+        ],
+        [
+          62,
+          "测试快递公司2",
+          "TEST-PARCEL-00062",
+          "测试用户14",
+          "2026-11-21 12:03:31.583457+08:00"
+        ],
+        [
+          21,
+          "测试快递公司3",
+          "TEST-PARCEL-00021",
+          "测试用户10",
+          "2026-11-22 05:03:31.583457+08:00"
+        ],
+        [
+          45,
+          "测试快递公司3",
+          "TEST-PARCEL-00045",
+          "测试用户34",
+          "2026-11-22 05:03:31.583457+08:00"
+        ],
+        [
+          69,
+          "测试快递公司3",
+          "TEST-PARCEL-00069",
+          "测试用户21",
+          "2026-11-22 05:03:31.583457+08:00"
+        ],
+        [
+          5,
+          "测试快递公司2",
+          "TEST-PARCEL-00005",
+          "测试用户01",
+          "2026-11-22 09:03:31.583457+08:00"
+        ],
+        [
+          29,
+          "测试快递公司2",
+          "TEST-PARCEL-00029",
+          "测试用户18",
+          "2026-11-22 09:03:31.583457+08:00"
+        ],
+        [
+          53,
+          "测试快递公司2",
+          "TEST-PARCEL-00053",
+          "测试用户05",
+          "2026-11-22 09:03:31.583457+08:00"
+        ],
+        [
+          13,
+          "测试快递公司1",
+          "TEST-PARCEL-00013",
+          "测试用户02",
+          "2026-11-22 13:03:31.583457+08:00"
+        ],
+        [
+          37,
+          "测试快递公司1",
+          "TEST-PARCEL-00037",
+          "测试用户26",
+          "2026-11-22 13:03:31.583457+08:00"
+        ],
+        [
+          61,
+          "测试快递公司1",
+          "TEST-PARCEL-00061",
+          "测试用户13",
+          "2026-11-22 13:03:31.583457+08:00"
+        ],
+        [
+          20,
+          "测试快递公司2",
+          "TEST-PARCEL-00020",
+          "测试用户09",
+          "2026-11-23 06:03:31.583457+08:00"
+        ],
+        [
+          44,
+          "测试快递公司2",
+          "TEST-PARCEL-00044",
+          "测试用户33",
+          "2026-11-23 06:03:31.583457+08:00"
+        ],
+        [
+          68,
+          "测试快递公司2",
+          "TEST-PARCEL-00068",
+          "测试用户20",
+          "2026-11-23 06:03:31.583457+08:00"
+        ],
+        [
+          4,
+          "测试快递公司1",
+          "TEST-PARCEL-00004",
+          "测试用户01",
+          "2026-11-23 10:03:31.583457+08:00"
+        ],
+        [
+          28,
+          "测试快递公司1",
+          "TEST-PARCEL-00028",
+          "测试用户17",
+          "2026-11-23 10:03:31.583457+08:00"
+        ],
+        [
+          52,
+          "测试快递公司1",
+          "TEST-PARCEL-00052",
+          "测试用户04",
+          "2026-11-23 10:03:31.583457+08:00"
+        ],
+        [
+          12,
+          "测试快递公司3",
+          "TEST-PARCEL-00012",
+          "测试用户01",
+          "2026-11-23 14:03:31.583457+08:00"
+        ],
+        [
+          36,
+          "测试快递公司3",
+          "TEST-PARCEL-00036",
+          "测试用户25",
+          "2026-11-23 14:03:31.583457+08:00"
+        ],
+        [
+          60,
+          "测试快递公司3",
+          "TEST-PARCEL-00060",
+          "测试用户12",
+          "2026-11-23 14:03:31.583457+08:00"
+        ],
+        [
+          11,
+          "测试快递公司2",
+          "TEST-PARCEL-00011",
+          "测试用户01",
+          "2026-11-24 03:03:31.583457+08:00"
+        ],
+        [
+          35,
+          "测试快递公司2",
+          "TEST-PARCEL-00035",
+          "测试用户24",
+          "2026-11-24 03:03:31.583457+08:00"
+        ],
+        [
+          59,
+          "测试快递公司2",
+          "TEST-PARCEL-00059",
+          "测试用户11",
+          "2026-11-24 03:03:31.583457+08:00"
+        ],
+        [
+          19,
+          "测试快递公司1",
+          "TEST-PARCEL-00019",
+          "测试用户08",
+          "2026-11-24 07:03:31.583457+08:00"
+        ],
+        [
+          43,
+          "测试快递公司1",
+          "TEST-PARCEL-00043",
+          "测试用户32",
+          "2026-11-24 07:03:31.583457+08:00"
+        ],
+        [
+          67,
+          "测试快递公司1",
+          "TEST-PARCEL-00067",
+          "测试用户19",
+          "2026-11-24 07:03:31.583457+08:00"
+        ],
+        [
+          3,
+          "测试快递公司3",
+          "TEST-PARCEL-00003",
+          "测试用户01",
+          "2026-11-24 11:03:31.583457+08:00"
+        ],
+        [
+          27,
+          "测试快递公司3",
+          "TEST-PARCEL-00027",
+          "测试用户16",
+          "2026-11-24 11:03:31.583457+08:00"
+        ],
+        [
+          51,
+          "测试快递公司3",
+          "TEST-PARCEL-00051",
+          "测试用户03",
+          "2026-11-24 11:03:31.583457+08:00"
+        ],
+        [
+          10,
+          "测试快递公司1",
+          "TEST-PARCEL-00010",
+          "测试用户01",
+          "2026-11-25 04:03:31.583457+08:00"
+        ],
+        [
+          34,
+          "测试快递公司1",
+          "TEST-PARCEL-00034",
+          "测试用户23",
+          "2026-11-25 04:03:31.583457+08:00"
+        ],
+        [
+          58,
+          "测试快递公司1",
+          "TEST-PARCEL-00058",
+          "测试用户10",
+          "2026-11-25 04:03:31.583457+08:00"
+        ],
+        [
+          18,
+          "测试快递公司3",
+          "TEST-PARCEL-00018",
+          "测试用户07",
+          "2026-11-25 08:03:31.583457+08:00"
+        ],
+        [
+          42,
+          "测试快递公司3",
+          "TEST-PARCEL-00042",
+          "测试用户31",
+          "2026-11-25 08:03:31.583457+08:00"
+        ],
+        [
+          66,
+          "测试快递公司3",
+          "TEST-PARCEL-00066",
+          "测试用户18",
+          "2026-11-25 08:03:31.583457+08:00"
+        ],
+        [
+          2,
+          "测试快递公司2",
+          "TEST-PARCEL-00002",
+          "测试用户01",
+          "2026-11-25 12:03:31.583457+08:00"
+        ],
+        [
+          26,
+          "测试快递公司2",
+          "TEST-PARCEL-00026",
+          "测试用户15",
+          "2026-11-25 12:03:31.583457+08:00"
+        ],
+        [
+          50,
+          "测试快递公司2",
+          "TEST-PARCEL-00050",
+          "测试用户02",
+          "2026-11-25 12:03:31.583457+08:00"
+        ]
+      ],
+      "row_count": 53
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.668531+08:00"
+  },
+  {
+    "case": "Q9",
+    "input": "-- Q9 入库和取件分别按自身时间聚合，再对齐月份，避免连接乘积。\nWITH inbound AS (\n    SELECT\n        DATE_TRUNC('month', arrived_at AT TIME ZONE 'Asia/Shanghai') AS month,\n        COUNT(*) AS inbound_count\n    FROM parcel\n    GROUP BY 1\n), picked AS (\n    SELECT\n        DATE_TRUNC('month', picked_up_at AT TIME ZONE 'Asia/Shanghai') AS month,\n        COUNT(*) AS pickup_count\n    FROM pickup_record\n    GROUP BY 1\n)\nSELECT\n    TO_CHAR(COALESCE(i.month, p.month), 'YYYY-MM') AS month,\n    COALESCE(i.inbound_count, 0) AS inbound_count,\n    COALESCE(p.pickup_count, 0) AS pickup_count\nFROM inbound AS i\nFULL JOIN picked AS p ON p.month = i.month\nORDER BY month;",
+    "expected": "Query executes; independently checked below",
+    "actual": {
+      "columns": [
+        "month",
+        "inbound_count",
+        "pickup_count"
+      ],
+      "rows": [
+        [
+          "2026-09",
+          52,
+          46
+        ],
+        [
+          "2026-10",
+          38,
+          29
+        ],
+        [
+          "2026-11",
+          70,
+          0
+        ]
+      ],
+      "row_count": 3
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.670640+08:00"
+  },
+  {
+    "case": "Q10",
+    "input": "-- Q10 同时收过指定公司 1 和 2 的用户。\nSELECT\n    c.customer_id,\n    c.name\nFROM customer AS c\nWHERE EXISTS (\n    SELECT 1\n    FROM parcel AS p\n    WHERE p.customer_id = c.customer_id AND p.company_id = 1\n)\n    AND EXISTS (\n        SELECT 1\n        FROM parcel AS p\n        WHERE p.customer_id = c.customer_id AND p.company_id = 2\n    )\nORDER BY c.customer_id;",
+    "expected": "Query executes; independently checked below",
+    "actual": {
+      "columns": [
+        "customer_id",
+        "name"
+      ],
+      "rows": [
+        [
+          1,
+          "测试用户01"
+        ],
+        [
+          2,
+          "测试用户02"
+        ],
+        [
+          3,
+          "测试用户03"
+        ],
+        [
+          4,
+          "测试用户04"
+        ],
+        [
+          5,
+          "测试用户05"
+        ],
+        [
+          6,
+          "测试用户06"
+        ],
+        [
+          7,
+          "测试用户07"
+        ],
+        [
+          8,
+          "测试用户08"
+        ],
+        [
+          9,
+          "测试用户09"
+        ],
+        [
+          10,
+          "测试用户10"
+        ],
+        [
+          11,
+          "测试用户11"
+        ],
+        [
+          12,
+          "测试用户12"
+        ],
+        [
+          13,
+          "测试用户13"
+        ],
+        [
+          14,
+          "测试用户14"
+        ],
+        [
+          15,
+          "测试用户15"
+        ],
+        [
+          16,
+          "测试用户16"
+        ],
+        [
+          17,
+          "测试用户17"
+        ],
+        [
+          18,
+          "测试用户18"
+        ],
+        [
+          19,
+          "测试用户19"
+        ],
+        [
+          20,
+          "测试用户20"
+        ],
+        [
+          21,
+          "测试用户21"
+        ],
+        [
+          22,
+          "测试用户22"
+        ],
+        [
+          23,
+          "测试用户23"
+        ],
+        [
+          24,
+          "测试用户24"
+        ],
+        [
+          25,
+          "测试用户25"
+        ],
+        [
+          26,
+          "测试用户26"
+        ],
+        [
+          27,
+          "测试用户27"
+        ],
+        [
+          28,
+          "测试用户28"
+        ],
+        [
+          29,
+          "测试用户29"
+        ],
+        [
+          30,
+          "测试用户30"
+        ],
+        [
+          31,
+          "测试用户31"
+        ],
+        [
+          32,
+          "测试用户32"
+        ],
+        [
+          33,
+          "测试用户33"
+        ],
+        [
+          34,
+          "测试用户34"
+        ],
+        [
+          35,
+          "测试用户35"
+        ],
+        [
+          36,
+          "测试用户36"
+        ],
+        [
+          37,
+          "测试用户37"
+        ],
+        [
+          38,
+          "测试用户38"
+        ]
+      ],
+      "row_count": 38
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.672643+08:00"
+  },
+  {
+    "case": "Q11",
+    "input": "-- Q11 分母只包含启用货位；NULLIF 避免零容量除零。\nSELECT\n    a.area_id,\n    a.area_name,\n    COUNT(s.slot_no) FILTER (WHERE s.is_enabled) AS enabled_slots,\n    COUNT(p.parcel_id) FILTER (WHERE s.is_enabled) AS occupied_slots,\n    ROUND(\n        100.0 * COUNT(p.parcel_id) FILTER (WHERE s.is_enabled)\n        / NULLIF(COUNT(s.slot_no) FILTER (WHERE s.is_enabled), 0), 2\n    ) AS occupancy_percent\nFROM storage_area AS a\nLEFT JOIN storage_slot AS s ON s.area_id = a.area_id\nLEFT JOIN parcel AS p ON p.area_id = s.area_id\n    AND p.slot_no = s.slot_no AND p.status = 'WAITING'\nGROUP BY a.area_id, a.area_name\nORDER BY a.area_id;",
+    "expected": "Query executes; independently checked below",
+    "actual": {
+      "columns": [
+        "area_id",
+        "area_name",
+        "enabled_slots",
+        "occupied_slots",
+        "occupancy_percent"
+      ],
+      "rows": [
+        [
+          1,
+          "A区",
+          33,
+          33,
+          "100.00"
+        ],
+        [
+          2,
+          "B区",
+          32,
+          32,
+          "100.00"
+        ],
+        [
+          3,
+          "C区",
+          32,
+          5,
+          "15.63"
+        ]
+      ],
+      "row_count": 3
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.674639+08:00"
+  },
+  {
+    "case": "Q12",
+    "input": "-- Q12 有开放异常的待取包裹。\nSELECT\n    p.parcel_id,\n    p.tracking_no,\n    e.exception_type,\n    e.description,\n    e.reported_at\nFROM parcel AS p\nJOIN exception_record AS e ON e.parcel_id = p.parcel_id\nWHERE p.status = 'WAITING' AND e.status = 'OPEN'\nORDER BY p.parcel_id;",
+    "expected": "Query executes; independently checked below",
+    "actual": {
+      "columns": [
+        "parcel_id",
+        "tracking_no",
+        "exception_type",
+        "description",
+        "reported_at"
+      ],
+      "rows": [
+        [
+          1,
+          "TEST-PARCEL-00001",
+          "DAMAGED",
+          "虚构异常场景",
+          "2026-11-27 13:03:31.583457+08:00"
+        ],
+        [
+          2,
+          "TEST-PARCEL-00002",
+          "INFO_ERROR",
+          "虚构异常场景",
+          "2026-11-27 12:03:31.583457+08:00"
+        ],
+        [
+          3,
+          "TEST-PARCEL-00003",
+          "MISPLACED",
+          "虚构异常场景",
+          "2026-11-27 11:03:31.583457+08:00"
+        ],
+        [
+          4,
+          "TEST-PARCEL-00004",
+          "OTHER",
+          "虚构异常场景",
+          "2026-11-27 10:03:31.583457+08:00"
+        ],
+        [
+          5,
+          "TEST-PARCEL-00005",
+          "DAMAGED",
+          "虚构异常场景",
+          "2026-11-27 09:03:31.583457+08:00"
+        ],
+        [
+          6,
+          "TEST-PARCEL-00006",
+          "INFO_ERROR",
+          "虚构异常场景",
+          "2026-11-27 08:03:31.583457+08:00"
+        ]
+      ],
+      "row_count": 6
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.678987+08:00"
+  },
+  {
+    "case": "Q13",
+    "input": "-- Q13 只统计审计表近 7 天失败类结果，不把成功登录计入。\nSELECT\n    COUNT(*) FILTER (WHERE action = 'LOGIN') AS login_failures,\n    COUNT(*) FILTER (WHERE action = 'PICKUP_VERIFY_FAIL') AS pickup_verify_failures,\n    COUNT(*) FILTER (WHERE action = 'PERMISSION_DENIED') AS permission_denials\nFROM security_audit_log\nWHERE occurred_at >= CURRENT_TIMESTAMP - INTERVAL '7 days'\n    AND occurred_at <= CURRENT_TIMESTAMP AND result IN ('DENIED', 'FAILED');",
+    "expected": "Query executes; independently checked below",
+    "actual": {
+      "columns": [
+        "login_failures",
+        "pickup_verify_failures",
+        "permission_denials"
+      ],
+      "rows": [
+        [
+          10,
+          10,
+          8
+        ]
+      ],
+      "row_count": 1
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.681187+08:00"
+  },
+  {
+    "case": "QUERY-ORACLE",
+    "input": "Independent seed totals, zero-inclusive average, monthly totals, enabled slot capacity, audit failure totals",
+    "expected": "Q1=70; Q5/Q7 user 1; Q6 company 4; Q9 totals160/75; Q11 capacity97/occupied70; Q12=6; Q13=10/10/8",
+    "actual": {
+      "q1": 70,
+      "q5": [
+        [
+          1,
+          "测试用户01",
+          12
+        ]
+      ],
+      "q6": [
+        [
+          4,
+          "测试快递公司4"
+        ]
+      ],
+      "q7": [
+        [
+          1,
+          "测试用户01",
+          12
+        ]
+      ],
+      "q9": [
+        [
+          "2026-09",
+          52,
+          46
+        ],
+        [
+          "2026-10",
+          38,
+          29
+        ],
+        [
+          "2026-11",
+          70,
+          0
+        ]
+      ],
+      "q11": [
+        [
+          1,
+          "A区",
+          33,
+          33,
+          "100.00"
+        ],
+        [
+          2,
+          "B区",
+          32,
+          32,
+          "100.00"
+        ],
+        [
+          3,
+          "C区",
+          32,
+          5,
+          "15.63"
+        ]
+      ],
+      "q12": 6,
+      "q13": [
+        [
+          10,
+          10,
+          8
+        ]
+      ]
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.681882+08:00"
+  },
+  {
+    "case": "DML-CUSTOMER",
+    "input": "Create account/customer/student, update phone, delete unreferenced test data; rollback",
+    "expected": "Valid subtype and no residual rows",
+    "actual": {
+      "created_account_customer_student": true,
+      "contact_update_verified": true,
+      "deleted_only_new_unreferenced_test_user": true,
+      "transaction_rolled_back": true,
+      "before": [
+        44,
+        40
+      ],
+      "after": [
+        44,
+        40
+      ],
+      "passed": true
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.714501+08:00"
+  },
+  {
+    "case": "DML-ROLLBACK",
+    "input": "Run locked exception registration/resolution, CRUD and rollback",
+    "expected": "160 parcels / 12 exceptions / 268 events / original phone",
+    "actual": [
+      [
+        160,
+        12,
+        268,
+        "13800000001"
+      ]
+    ],
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.723812+08:00"
+  },
+  {
+    "case": "INDEX-PLANS",
+    "input": "EXPLAIN ANALYZE before/after two query-specific indexes",
+    "expected": "Both actual plans retained",
+    "actual": {
+      "before": [
+        "Sort",
+        "Seq Scan"
+      ],
+      "after": [
+        "Sort",
+        "Seq Scan"
+      ]
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.735541+08:00"
+  },
+  {
+    "case": "I-01-USER",
+    "input": "INSERT INTO account (username,password_hash,pwd_algo,role) SELECT username,password_hash,pwd_algo,role FROM account WHERE account_id=1",
+    "expected": "SQLSTATE 23505",
+    "actual": {
+      "sqlstate": "23505",
+      "message": "duplicate key value violates unique constraint \"uq_account_username\""
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.739475+08:00"
+  },
+  {
+    "case": "I-01-STUDENT",
+    "input": "INSERT INTO student_customer (customer_id,student_no) SELECT 31,student_no FROM student_customer WHERE customer_id=1",
+    "expected": "SQLSTATE 23505",
+    "actual": {
+      "sqlstate": "23505",
+      "message": "duplicate key value violates unique constraint \"uq_student_customer_student_no\""
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.741667+08:00"
+  },
+  {
+    "case": "I-01-STAFF",
+    "input": "INSERT INTO staff_customer (customer_id,staff_no) SELECT 1,staff_no FROM staff_customer WHERE customer_id=31",
+    "expected": "SQLSTATE 23505",
+    "actual": {
+      "sqlstate": "23505",
+      "message": "duplicate key value violates unique constraint \"uq_staff_customer_staff_no\""
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.742666+08:00"
+  },
+  {
+    "case": "I-02",
+    "input": "UPDATE parcel SET tracking_no=(SELECT tracking_no FROM parcel WHERE parcel_id=1),company_id=1 WHERE parcel_id=20",
+    "expected": "SQLSTATE 23505",
+    "actual": {
+      "sqlstate": "23505",
+      "message": "duplicate key value violates unique constraint \"uq_parcel_company_tracking\""
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.744894+08:00"
+  },
+  {
+    "case": "I-03-CUSTOMER",
+    "input": "UPDATE parcel SET customer_id=999999 WHERE parcel_id=20",
+    "expected": "SQLSTATE 23503",
+    "actual": {
+      "sqlstate": "23503",
+      "message": "insert or update on table \"parcel\" violates foreign key constraint \"fk_parcel_customer_id\""
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.745894+08:00"
+  },
+  {
+    "case": "I-03-SLOT",
+    "input": "UPDATE parcel SET slot_no='UNKNOWN' WHERE parcel_id=20",
+    "expected": "SQLSTATE 23503",
+    "actual": {
+      "sqlstate": "23503",
+      "message": "insert or update on table \"parcel\" violates foreign key constraint \"fk_parcel_area_id_slot_no\""
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.748462+08:00"
+  },
+  {
+    "case": "I-04",
+    "input": "UPDATE parcel SET status='INVALID' WHERE parcel_id=20",
+    "expected": "SQLSTATE 23514",
+    "actual": {
+      "sqlstate": "23514",
+      "message": "new row for relation \"parcel\" violates check constraint \"chk_parcel_status\""
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.748462+08:00"
+  },
+  {
+    "case": "I-05",
+    "input": "UPDATE parcel SET area_id=1,slot_no='02' WHERE parcel_id=20",
+    "expected": "SQLSTATE 23505",
+    "actual": {
+      "sqlstate": "23505",
+      "message": "duplicate key value violates unique constraint \"uq_waiting_slot\""
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.748462+08:00"
+  },
+  {
+    "case": "I-CODE",
+    "input": "UPDATE parcel SET pickup_code_hash=(SELECT pickup_code_hash FROM parcel WHERE parcel_id=21) WHERE parcel_id=20",
+    "expected": "SQLSTATE 23505",
+    "actual": {
+      "sqlstate": "23505",
+      "message": "duplicate key value violates unique constraint \"uq_waiting_pickup_code\""
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.748462+08:00"
+  },
+  {
+    "case": "I-06",
+    "input": "INSERT INTO pickup_record (parcel_id,handled_by,picked_up_at) VALUES (71,1,CURRENT_TIMESTAMP)",
+    "expected": "SQLSTATE 23505",
+    "actual": {
+      "sqlstate": "23505",
+      "message": "duplicate key value violates unique constraint \"uq_pickup_record_parcel_id\""
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.748462+08:00"
+  },
+  {
+    "case": "I-07",
+    "input": "INSERT INTO exception_record (parcel_id,exception_type,description,status,reported_by,reported_at) VALUES (1,'OTHER','constraint probe','OPEN',1,CURRENT_TIMESTAMP)",
+    "expected": "SQLSTATE 23505",
+    "actual": {
+      "sqlstate": "23505",
+      "message": "duplicate key value violates unique constraint \"uq_open_exception\""
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.748462+08:00"
+  },
+  {
+    "case": "I-08",
+    "input": "UPDATE exception_record SET resolved_at=reported_at-INTERVAL '1 second' WHERE exception_id=7",
+    "expected": "SQLSTATE 23514",
+    "actual": {
+      "sqlstate": "23514",
+      "message": "new row for relation \"exception_record\" violates check constraint \"chk_exception_time\""
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.757393+08:00"
+  },
+  {
+    "case": "I-09",
+    "input": "DELETE FROM courier_company WHERE company_id=1",
+    "expected": "SQLSTATE 23503",
+    "actual": {
+      "sqlstate": "23503",
+      "message": "update or delete on table \"courier_company\" violates foreign key constraint \"fk_parcel_company_id\" on table \"parcel\""
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.757393+08:00"
+  },
+  {
+    "case": "I-RESOLUTION",
+    "input": "UPDATE exception_record SET status='RESOLVED' WHERE exception_id=1",
+    "expected": "SQLSTATE 23514",
+    "actual": {
+      "sqlstate": "23514",
+      "message": "new row for relation \"exception_record\" violates check constraint \"chk_exception_resolution\""
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.757393+08:00"
+  },
+  {
+    "case": "T-INBOUND-SUCCESS",
+    "input": "Register inbound to enabled free slot 3/32; ROLLBACK",
+    "expected": "WAITING / 3 / 32 / one inbound event",
+    "actual": [
+      "WAITING",
+      3,
+      "32",
+      1
+    ],
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.757393+08:00"
+  },
+  {
+    "case": "T-SUCCESS",
+    "input": "BEGIN; SELECT b_complete_pickup(20,1); inspect four writes; ROLLBACK",
+    "expected": "PICKED_UP / 1 / 1 / 1",
+    "actual": [
+      "PICKED_UP",
+      1,
+      1,
+      1
+    ],
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.765149+08:00"
+  },
+  {
+    "case": "T-01",
+    "input": "Force parcel_event INSERT failure during pickup",
+    "expected": "P0001; WAITING / 0 / 0",
+    "actual": {
+      "sqlstate": "P0001",
+      "after": [
+        "WAITING",
+        0,
+        0
+      ]
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.768682+08:00"
+  },
+  {
+    "case": "T-02",
+    "input": "Force event failure after inbound INSERT",
+    "expected": "P0001; no parcel left",
+    "actual": {
+      "sqlstate": "P0001",
+      "remaining": 0
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.768682+08:00"
+  },
+  {
+    "case": "T-OPEN",
+    "input": "SELECT b_complete_pickup(1,1)",
+    "expected": "SQLSTATE 23514",
+    "actual": {
+      "sqlstate": "23514",
+      "message": "Unresolved exception blocks pickup"
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.773918+08:00"
+  },
+  {
+    "case": "T-DISABLED-SLOT",
+    "input": "SELECT b_register_inbound(1,'TEST-DISABLED',1,1,'34',repeat('b',64),'database-only probe',1)",
+    "expected": "SQLSTATE 23514",
+    "actual": {
+      "sqlstate": "23514",
+      "message": "Slot disabled"
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.775919+08:00"
+  },
+  {
+    "case": "T-AUDIT-ROLLBACK",
+    "input": "Force audit INSERT failure after pickup record/status/event writes",
+    "expected": "P0001; WAITING / 0 / 0 / 0",
+    "actual": {
+      "sqlstate": "P0001",
+      "state": [
+        "WAITING",
+        0,
+        0,
+        0
+      ]
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.778104+08:00"
+  },
+  {
+    "case": "VIEW-BASE-CONSISTENCY",
+    "input": "Compare company and overdue views against base-table aggregates",
+    "expected": "Same totals and overdue count",
+    "actual": {
+      "company_view": [
+        "160",
+        "70",
+        "75",
+        "15"
+      ],
+      "base": [
+        160,
+        70,
+        75,
+        15
+      ],
+      "overdue_view": 53,
+      "overdue_base": 53
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.781104+08:00"
+  },
+  {
+    "case": "SEED-GUARD",
+    "input": "Execute seed SQL again against non-empty business database",
+    "expected": "P0001; data count unchanged",
+    "actual": {
+      "sqlstate": "P0001",
+      "before": 160,
+      "after": 160
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.781104+08:00"
+  },
+  {
+    "case": "T-STAFF-ROLE",
+    "input": "Trusted staff role executes database-side pickup; ROLLBACK",
+    "expected": "PICKED_UP",
+    "actual": "PICKED_UP",
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.781104+08:00"
+  },
+  {
+    "case": "S5-security_audit_log-UPDATE",
+    "input": "SET LOCAL ROLE app_staff; UPDATE \"security_audit_log\" SET \"detail\"='forbidden' WHERE FALSE",
+    "expected": "SQLSTATE 42501",
+    "actual": {
+      "sqlstate": "42501",
+      "message": "permission denied for table security_audit_log"
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.789480+08:00"
+  },
+  {
+    "case": "S5-security_audit_log-DELETE",
+    "input": "SET LOCAL ROLE app_staff; DELETE FROM \"security_audit_log\" WHERE FALSE",
+    "expected": "SQLSTATE 42501",
+    "actual": {
+      "sqlstate": "42501",
+      "message": "permission denied for table security_audit_log"
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.791580+08:00"
+  },
+  {
+    "case": "S5-security_audit_log-TRUNCATE",
+    "input": "SET LOCAL ROLE app_staff; TRUNCATE \"security_audit_log\"",
+    "expected": "SQLSTATE 42501",
+    "actual": {
+      "sqlstate": "42501",
+      "message": "permission denied for table security_audit_log"
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.792579+08:00"
+  },
+  {
+    "case": "S5-login_attempt-UPDATE",
+    "input": "SET LOCAL ROLE app_staff; UPDATE \"login_attempt\" SET \"reason\"='forbidden' WHERE FALSE",
+    "expected": "SQLSTATE 42501",
+    "actual": {
+      "sqlstate": "42501",
+      "message": "permission denied for table login_attempt"
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.794797+08:00"
+  },
+  {
+    "case": "S5-login_attempt-DELETE",
+    "input": "SET LOCAL ROLE app_staff; DELETE FROM \"login_attempt\" WHERE FALSE",
+    "expected": "SQLSTATE 42501",
+    "actual": {
+      "sqlstate": "42501",
+      "message": "permission denied for table login_attempt"
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.795802+08:00"
+  },
+  {
+    "case": "S5-login_attempt-TRUNCATE",
+    "input": "SET LOCAL ROLE app_staff; TRUNCATE \"login_attempt\"",
+    "expected": "SQLSTATE 42501",
+    "actual": {
+      "sqlstate": "42501",
+      "message": "permission denied for table login_attempt"
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.797797+08:00"
+  },
+  {
+    "case": "S6",
+    "input": "Owner modifies first audit detail; verify; ROLLBACK",
+    "expected": "First modified row is identified",
+    "actual": [
+      [
+        2,
+        "ROW_HASH_MISMATCH"
+      ]
+    ],
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.797797+08:00"
+  },
+  {
+    "case": "AUDIT-TAIL-BOUNDARY",
+    "input": "Owner deletes tail; compare plain chain check and prior anchor; ROLLBACK",
+    "expected": "Plain chain cannot detect tail deletion; archived anchor detects it",
+    "actual": {
+      "unanchored": {
+        "valid": true,
+        "row_count": 39,
+        "last_log_id": 78,
+        "last_row_hash": "08bcc0e7e90e58e064b6e9731c022896e9e2f4ffd517ca9eeac06357f8509df1",
+        "anchor_checked": false
+      },
+      "anchored": {
+        "valid": false,
+        "problem": "ARCHIVED_ANCHOR_MISMATCH"
+      }
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.800654+08:00"
+  },
+  {
+    "case": "AUDIT-ISOLATION",
+    "input": "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; INSERT INTO security_audit_log(action,result) VALUES ('LOGIN','FAILED')",
+    "expected": "SQLSTATE 0A000",
+    "actual": {
+      "sqlstate": "0A000",
+      "message": "Audit append requires READ COMMITTED; retry the complete transaction"
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.800654+08:00"
+  },
+  {
+    "case": "S7-DB-VIEWS",
+    "input": "Inspect all four view columns and masked phone output",
+    "expected": "No secret fields or full phone output",
+    "actual": {
+      "columns": [
+        [
+          "company_parcel_statistics_view",
+          "company_id"
+        ],
+        [
+          "company_parcel_statistics_view",
+          "company_name"
+        ],
+        [
+          "company_parcel_statistics_view",
+          "inbound_count"
+        ],
+        [
+          "company_parcel_statistics_view",
+          "picked_up_count"
+        ],
+        [
+          "company_parcel_statistics_view",
+          "waiting_count"
+        ],
+        [
+          "company_parcel_statistics_view",
+          "returned_count"
+        ],
+        [
+          "company_parcel_statistics_view",
+          "overdue_count"
+        ],
+        [
+          "customer_parcel_masked_view",
+          "parcel_id"
+        ],
+        [
+          "customer_parcel_masked_view",
+          "customer_id"
+        ],
+        [
+          "customer_parcel_masked_view",
+          "company_name"
+        ],
+        [
+          "customer_parcel_masked_view",
+          "masked_tracking_no"
+        ],
+        [
+          "customer_parcel_masked_view",
+          "customer_name"
+        ],
+        [
+          "customer_parcel_masked_view",
+          "masked_phone"
+        ],
+        [
+          "customer_parcel_masked_view",
+          "status"
+        ],
+        [
+          "customer_parcel_masked_view",
+          "arrived_at"
+        ],
+        [
+          "customer_parcel_masked_view",
+          "area_id"
+        ],
+        [
+          "customer_parcel_masked_view",
+          "slot_no"
+        ],
+        [
+          "overdue_parcels_view",
+          "parcel_id"
+        ],
+        [
+          "overdue_parcels_view",
+          "company_name"
+        ],
+        [
+          "overdue_parcels_view",
+          "tracking_no"
+        ],
+        [
+          "overdue_parcels_view",
+          "customer_name"
+        ],
+        [
+          "overdue_parcels_view",
+          "masked_phone"
+        ],
+        [
+          "overdue_parcels_view",
+          "area_id"
+        ],
+        [
+          "overdue_parcels_view",
+          "slot_no"
+        ],
+        [
+          "overdue_parcels_view",
+          "arrived_at"
+        ],
+        [
+          "overdue_parcels_view",
+          "overdue_duration"
+        ],
+        [
+          "overdue_parcels_view",
+          "has_open_exception"
+        ],
+        [
+          "security_event_statistics_view",
+          "event_date"
+        ],
+        [
+          "security_event_statistics_view",
+          "login_failures"
+        ],
+        [
+          "security_event_statistics_view",
+          "pickup_verify_failures"
+        ],
+        [
+          "security_event_statistics_view",
+          "permission_denials"
+        ]
+      ],
+      "masked_sample": [
+        [
+          "138****0001"
+        ],
+        [
+          "138****0001"
+        ],
+        [
+          "138****0001"
+        ]
+      ]
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.809254+08:00"
+  },
+  {
+    "case": "RLS-OWNER",
+    "input": "app_customer: missing context -> set local customer 1 -> query another customer",
+    "expected": "0 / 12 / 0 / 12",
+    "actual": [
+      0,
+      12,
+      0,
+      12
+    ],
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.811428+08:00"
+  },
+  {
+    "case": "P-CUSTOMER-SECRET",
+    "input": "SET LOCAL ROLE app_customer; SELECT pickup_code_enc FROM parcel",
+    "expected": "SQLSTATE 42501",
+    "actual": {
+      "sqlstate": "42501",
+      "message": "permission denied for table parcel"
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.813804+08:00"
+  },
+  {
+    "case": "P-READER-BASE",
+    "input": "SET LOCAL ROLE report_reader; SELECT parcel_id FROM parcel",
+    "expected": "SQLSTATE 42501",
+    "actual": {
+      "sqlstate": "42501",
+      "message": "permission denied for table parcel"
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.814305+08:00"
+  },
+  {
+    "case": "P-READER-VIEW",
+    "input": "report_reader reads company aggregate",
+    "expected": "160",
+    "actual": "160",
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.814305+08:00"
+  },
+  {
+    "case": "X-A",
+    "input": "T1 pickup20 holds row lock; T2 pickup20 waits; T1 COMMIT; T2 rechecks",
+    "expected": "Observed lock, 23514 conflict, exactly one pickup",
+    "actual": {
+      "t1_pid": 281604,
+      "t2_pid": 304072,
+      "wait": [
+        [
+          "Lock",
+          [
+            281604
+          ]
+        ]
+      ],
+      "sqlstates": [
+        "23514"
+      ],
+      "final": [
+        "PICKED_UP",
+        1
+      ]
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.947712+08:00"
+  },
+  {
+    "case": "X-B",
+    "input": "T1 changes21 without COMMIT; T2 READ COMMITTED reads; T1 ROLLBACK",
+    "expected": "WAITING before/after",
+    "actual": [
+      "WAITING",
+      "WAITING"
+    ],
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:31.951638+08:00"
+  },
+  {
+    "case": "X-C",
+    "input": "T1 locks22 then23; T2 locks23 then22",
+    "expected": "One 40P01 victim and one commit",
+    "actual": [
+      {
+        "pid": 277656,
+        "result": "40P01",
+        "detail": "Process 277656 waits for ShareLock on transaction 1171; blocked by process 273368.\nProcess 273368 waits for ShareLock on transaction 1170; blocked by process 277656."
+      },
+      {
+        "pid": 273368,
+        "result": "COMMITTED"
+      }
+    ],
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:32.268113+08:00"
+  },
+  {
+    "case": "X-C-RETRY",
+    "input": "Retry both complete transactions with ascending lock order",
+    "expected": "Both committed",
+    "actual": [
+      {
+        "pid": 277656,
+        "result": "COMMITTED"
+      },
+      {
+        "pid": 273368,
+        "result": "COMMITTED"
+      }
+    ],
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:32.268113+08:00"
+  },
+  {
+    "case": "AUDIT-CONCURRENT",
+    "input": "Two concurrent audit INSERT transactions",
+    "expected": "No errors, valid hash chain",
+    "actual": {
+      "errors": [],
+      "chain": []
+    },
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:32.347789+08:00"
+  },
+  {
+    "case": "RERUN",
+    "input": "Rerun non-destructive definition scripts",
+    "expected": "Parcel count unchanged",
+    "actual": [
+      160,
+      160
+    ],
+    "passed": true,
+    "tested_by": "B automation",
+    "timestamp": "2026-11-28T14:03:32.357382+08:00"
+  }
+]
