@@ -78,6 +78,53 @@ def expect_reject(
         )
 
 
+def return_demo(conn: psycopg.Connection) -> None:
+    """以工作人员权限核对退回状态、操作留痕和完整回滚。"""
+    source = (ROOT / "sql/30_queries.sql").read_text(encoding="utf-8")
+    statement = source.split("-- DML_RETURN_BEGIN", 1)[1].split("-- DML_RETURN_END", 1)[
+        0
+    ]
+    with conn.transaction(force_rollback=True):
+        conn.execute("SET LOCAL ROLE app_staff")
+        conn.execute(statement)
+        actual = conn.execute(
+            """SELECT p.status,
+            (SELECT COUNT(*) FROM parcel_event
+             WHERE parcel_id=20 AND event_type='RETURN'),
+            EXISTS(SELECT 1 FROM parcel_event
+                   WHERE parcel_id=20 AND event_type='RETURN'
+                     AND before_status='WAITING' AND after_status='RETURNED'
+                     AND operated_by=2 AND occurred_at IS NOT NULL
+                     AND remark='测试退回原因'),
+            (SELECT COUNT(*) FROM security_audit_log
+             WHERE action='RETURN' AND target_type='PARCEL' AND target_id=20),
+            (SELECT COUNT(*) FROM pickup_record WHERE parcel_id=20)
+            FROM parcel AS p WHERE p.parcel_id=20"""
+        ).fetchone()
+        record(
+            "DML-RETURN",
+            "app_staff executes the marked return example for parcel20; inspect status, event, actor/time/reason and audit",
+            ("RETURNED", 1, True, 1, 0),
+            actual,
+            actual == ("RETURNED", 1, True, 1, 0),
+        )
+    restored = conn.execute(
+        """SELECT p.status,
+        (SELECT COUNT(*) FROM parcel_event
+         WHERE parcel_id=20 AND event_type='RETURN'),
+        (SELECT COUNT(*) FROM security_audit_log
+         WHERE action='RETURN' AND target_type='PARCEL' AND target_id=20)
+        FROM parcel AS p WHERE p.parcel_id=20"""
+    ).fetchone()
+    record(
+        "DML-RETURN-ROLLBACK",
+        "Rollback the complete return example; inspect original state and absence of return event/audit",
+        ("WAITING", 0, 0),
+        restored,
+        restored == ("WAITING", 0, 0),
+    )
+
+
 def schema_and_data(conn: psycopg.Connection) -> None:
     """逐项核对数据字典、种子分布及凭据和事件的一致性。"""
     record(
@@ -1123,6 +1170,7 @@ def main() -> None:
         transactions(conn)
         views_and_seed_guard(conn)
         security(conn, dsn)
+        return_demo(conn)
         concurrency(dsn, conn)
         # 安全可重入脚本只重新安装定义；不重新导入种子、不删除业务数据。
         before = conn.execute("SELECT COUNT(*) FROM parcel").fetchone()[0]

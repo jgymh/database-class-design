@@ -14,8 +14,8 @@
           "Total Cost": 7.25,
           "Plan Rows": 12,
           "Plan Width": 12,
-          "Actual Startup Time": 0.015,
-          "Actual Total Time": 0.015,
+          "Actual Startup Time": 0.017,
+          "Actual Total Time": 0.018,
           "Actual Rows": 12,
           "Actual Loops": 1,
           "Sort Key": [
@@ -46,8 +46,8 @@
               "Total Cost": 7.0,
               "Plan Rows": 12,
               "Plan Width": 12,
-              "Actual Startup Time": 0.003,
-              "Actual Total Time": 0.009,
+              "Actual Startup Time": 0.005,
+              "Actual Total Time": 0.012,
               "Actual Rows": 12,
               "Actual Loops": 1,
               "Filter": "(customer_id = 1)",
@@ -77,9 +77,9 @@
           "Temp Read Blocks": 0,
           "Temp Written Blocks": 0
         },
-        "Planning Time": 0.183,
+        "Planning Time": 0.229,
         "Triggers": [],
-        "Execution Time": 0.02
+        "Execution Time": 0.025
       }
     ],
     [
@@ -94,8 +94,8 @@
           "Total Cost": 8.2,
           "Plan Rows": 63,
           "Plan Width": 4,
-          "Actual Startup Time": 0.006,
-          "Actual Total Time": 0.023,
+          "Actual Startup Time": 0.007,
+          "Actual Total Time": 0.025,
           "Actual Rows": 53,
           "Actual Loops": 1,
           "Filter": "(((status)::text = 'WAITING'::text) AND (arrived_at < (CURRENT_TIMESTAMP - '3 days'::interval)))",
@@ -123,9 +123,9 @@
           "Temp Read Blocks": 0,
           "Temp Written Blocks": 0
         },
-        "Planning Time": 0.083,
+        "Planning Time": 0.103,
         "Triggers": [],
-        "Execution Time": 0.027
+        "Execution Time": 0.032
       }
     ]
   ],
@@ -140,8 +140,8 @@
           "Total Cost": 7.25,
           "Plan Rows": 12,
           "Plan Width": 12,
-          "Actual Startup Time": 0.014,
-          "Actual Total Time": 0.015,
+          "Actual Startup Time": 0.023,
+          "Actual Total Time": 0.024,
           "Actual Rows": 12,
           "Actual Loops": 1,
           "Sort Key": [
@@ -172,8 +172,8 @@
               "Total Cost": 7.0,
               "Plan Rows": 12,
               "Plan Width": 12,
-              "Actual Startup Time": 0.004,
-              "Actual Total Time": 0.01,
+              "Actual Startup Time": 0.007,
+              "Actual Total Time": 0.017,
               "Actual Rows": 12,
               "Actual Loops": 1,
               "Filter": "(customer_id = 1)",
@@ -203,9 +203,9 @@
           "Temp Read Blocks": 0,
           "Temp Written Blocks": 0
         },
-        "Planning Time": 0.087,
+        "Planning Time": 0.142,
         "Triggers": [],
-        "Execution Time": 0.019
+        "Execution Time": 0.032
       }
     ],
     [
@@ -220,8 +220,8 @@
           "Total Cost": 8.2,
           "Plan Rows": 63,
           "Plan Width": 4,
-          "Actual Startup Time": 0.003,
-          "Actual Total Time": 0.017,
+          "Actual Startup Time": 0.005,
+          "Actual Total Time": 0.025,
           "Actual Rows": 53,
           "Actual Loops": 1,
           "Filter": "(((status)::text = 'WAITING'::text) AND (arrived_at < (CURRENT_TIMESTAMP - '3 days'::interval)))",
@@ -249,9 +249,9 @@
           "Temp Read Blocks": 0,
           "Temp Written Blocks": 0
         },
-        "Planning Time": 0.053,
+        "Planning Time": 0.105,
         "Triggers": [],
-        "Execution Time": 0.021
+        "Execution Time": 0.03
       }
     ]
   ]

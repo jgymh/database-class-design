@@ -237,5 +237,46 @@ INSERT INTO security_audit_log (
     target_id,
     result
 ) VALUES (42, 'EXCEPTION_RESOLVE', 'PARCEL', 20, 'SUCCESS');
+
+-- DML_RETURN_BEGIN
+-- 固定编号仅用于虚构种子演示；实际接口须绑定包裹、操作人和原因。
+DO $$
+BEGIN
+    PERFORM parcel_id FROM parcel WHERE parcel_id = 20 FOR UPDATE;
+    IF NOT EXISTS (SELECT 1 FROM parcel WHERE parcel_id = 20 AND status = 'WAITING') THEN
+        RAISE EXCEPTION 'Return requires a waiting parcel' USING ERRCODE = '23514';
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1
+        FROM employee AS e
+        JOIN account AS a ON a.account_id = e.account_id
+        WHERE e.employee_id = 2 AND a.is_active AND a.role IN ('STAFF', 'ADMIN')
+            AND (a.locked_until IS NULL OR a.locked_until <= CURRENT_TIMESTAMP)
+    ) THEN
+        RAISE EXCEPTION 'Inactive or invalid employee' USING ERRCODE = '42501';
+    END IF;
+END;
+$$;
+UPDATE parcel SET status = 'RETURNED' WHERE parcel_id = 20;
+INSERT INTO parcel_event (
+    parcel_id,
+    event_type,
+    before_status,
+    after_status,
+    operated_by,
+    remark
+) VALUES (20, 'RETURN', 'WAITING', 'RETURNED', 2, '测试退回原因');
+INSERT INTO security_audit_log (
+    actor_account_id,
+    action,
+    target_type,
+    target_id,
+    result,
+    detail
+) VALUES (
+    (SELECT account_id FROM employee WHERE employee_id = 2),
+    'RETURN', 'PARCEL', 20, 'SUCCESS', '测试退回原因'
+);
+-- DML_RETURN_END
 DELETE FROM courier_company WHERE company_name = 'TEST-DML-UNREFERENCED';
 ROLLBACK;
