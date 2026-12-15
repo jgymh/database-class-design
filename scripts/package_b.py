@@ -20,6 +20,7 @@ def main() -> None:
             ".gitattributes",
             ".editorconfig",
             ".gitignore",
+            "README.md",
             "CONTRIBUTING.md",
             "docs/contract.md",
             "docs/04_数据字典.md",
