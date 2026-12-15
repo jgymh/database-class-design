@@ -26,7 +26,6 @@
       "reviewed": "SQL, all seven columns, four company rows including zero-business company, and execution status are legible"
     }
   ],
-  "workflow": "Assistant prepares UI; user captures; assistant names and archives supplied originals",
-  "initial_assistant_capture_at_utc": "2026-11-28T05:20:58.711Z",
-  "user_supplied_complete": true
+  "workflow": "Only original screenshots captured and submitted by the user. No automated screen capture, rendering or pixel changes.",
+  "pending_manual_capture": true
 }

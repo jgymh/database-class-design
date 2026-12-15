@@ -28,8 +28,24 @@ def main() -> None:
     for suffix in ["*.py", "*.txt", "*.sql", "*.example"]:
         files.update((ROOT / "scripts").rglob(suffix))
     files.update((ROOT / "docs").glob("B_*.md"))
-    files.update((ROOT / "docs/工作日志").glob("2026-11-28_B*.md"))
-    files.update(p for p in (ROOT / "assets/b_evidence").rglob("*") if p.is_file())
+    files.update((ROOT / "docs/工作日志").glob("????-??-??_B*.md"))
+    evidence = ROOT / "assets/b_evidence"
+    screenshots = json.loads(
+        (evidence / "gui_screenshots.json").read_text(encoding="utf-8")
+    )
+    for entry in screenshots["files"]:
+        original = evidence / entry["file"]
+        if (
+            original.resolve().parent != evidence.resolve()
+            or hashlib.sha256(original.read_bytes()).hexdigest() != entry["sha256"]
+        ):
+            raise ValueError("截图文件与原图归档清单不符")
+        files.add(original)
+    files.update(
+        p
+        for p in evidence.rglob("*")
+        if p.is_file() and p.suffix.lower() in {".csv", ".json", ".md"}
+    )
     forbidden = {".env", ".git", ".venv", "__pycache__"}
     files = sorted(
         p
@@ -56,7 +72,7 @@ def main() -> None:
     )
     target_dir = ROOT.parent / "交付"
     target_dir.mkdir(exist_ok=True)
-    target = target_dir / "B_数据库交付_2026-11-28.zip"
+    target = target_dir / f"B_数据库交付_{manifest['built_at'][:10]}.zip"
     with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.writestr(
             "B_delivery_manifest.json",
