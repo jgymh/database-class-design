@@ -23,7 +23,10 @@ def main() -> None:
             "README.md",
             "CONTRIBUTING.md",
             "docs/contract.md",
+            "docs/02_ER_EER_设计说明.md",
+            "docs/03_关系模式与规范化分析.md",
             "docs/04_数据字典.md",
+            "docs/09_测试记录模板.md",
         ]
     )
     for suffix in ["*.py", "*.txt", "*.sql", "*.example"]:
