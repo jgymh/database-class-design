@@ -554,8 +554,90 @@ def views_and_seed_guard(conn: psycopg.Connection) -> None:
     )
 
 
-def security(conn: psycopg.Connection) -> None:
+def security(conn: psycopg.Connection, dsn: str) -> None:
     """验证数据库角色、审计完整性和脱敏边界。"""
+    with conn.transaction(force_rollback=True):
+        conn.execute("SET LOCAL ROLE app_staff")
+        parcel_id = conn.execute(
+            """SELECT b_register_inbound(1,%s,1,3,'32',%s,%s,1)""",
+            ("TEST-STAFF-INBOUND", "e" * 64, "rollback-only fixture"),
+        ).fetchone()[0]
+        actual = conn.execute(
+            """SELECT CURRENT_USER, p.status, COUNT(e.event_id)
+               FROM parcel AS p
+               JOIN parcel_event AS e ON e.parcel_id = p.parcel_id
+               WHERE p.parcel_id = %s AND e.event_type = 'INBOUND'
+               GROUP BY p.status""",
+            (parcel_id,),
+        ).fetchone()
+        expected = ("app_staff", "WAITING", 1)
+        record(
+            "T-STAFF-INBOUND",
+            "Staff receives parcel at 3/32 with one event",
+            expected,
+            actual,
+            actual == expected,
+        )
+        with psycopg.connect(dsn) as contender:
+            try:
+                contender.execute(
+                    """SELECT slot_no FROM storage_slot
+                       WHERE area_id=3 AND slot_no='32' FOR UPDATE NOWAIT"""
+                )
+                state = "no lock"
+            except psycopg.errors.LockNotAvailable as exc:
+                state = exc.sqlstate
+            finally:
+                contender.rollback()
+            record(
+                "T-STAFF-SLOT-LOCK",
+                "Second session requests same slot NOWAIT",
+                "55P03",
+                state,
+                state == "55P03",
+            )
+    residue = conn.execute(
+        "SELECT COUNT(*) FROM parcel WHERE parcel_id=%s", (parcel_id,)
+    ).fetchone()[0]
+    record(
+        "T-STAFF-INBOUND-ROLLBACK", "Rollback staff inbound", 0, residue, residue == 0
+    )
+    expect_reject(
+        conn,
+        "P-STAFF-SLOT-WRITE",
+        "SET LOCAL ROLE app_staff; UPDATE storage_slot SET is_enabled=FALSE WHERE FALSE",
+        "42501",
+    )
+    expect_reject(
+        conn,
+        "P-CUSTOMER-SLOT-LOCK",
+        "SET LOCAL ROLE app_customer; SELECT public.b_lock_inbound_slot(3,'32')",
+        "42501",
+    )
+    expect_reject(
+        conn,
+        "P-READER-SLOT-LOCK",
+        "SET LOCAL ROLE report_reader; SELECT public.b_lock_inbound_slot(3,'32')",
+        "42501",
+    )
+    expect_reject(
+        conn,
+        "T-STAFF-OCCUPIED",
+        "SET LOCAL ROLE app_staff; SELECT b_register_inbound(1,'TEST-STAFF-BUSY',1,1,'01',repeat('e',64),'probe',1)",
+        "23505",
+    )
+    expect_reject(
+        conn,
+        "T-STAFF-DISABLED",
+        "SET LOCAL ROLE app_staff; SELECT b_register_inbound(1,'TEST-STAFF-OFF',1,1,'34',repeat('e',64),'probe',1)",
+        "23514",
+    )
+    expect_reject(
+        conn,
+        "T-STAFF-NO-SLOT",
+        "SET LOCAL ROLE app_staff; SELECT b_register_inbound(1,'TEST-STAFF-NONE',1,3,'99',repeat('e',64),'probe',1)",
+        "P0002",
+    )
     conn.execute("BEGIN")
     try:
         conn.execute("SET LOCAL ROLE app_staff")
@@ -1040,7 +1122,7 @@ def main() -> None:
         integrity(conn)
         transactions(conn)
         views_and_seed_guard(conn)
-        security(conn)
+        security(conn, dsn)
         concurrency(dsn, conn)
         # 安全可重入脚本只重新安装定义；不重新导入种子、不删除业务数据。
         before = conn.execute("SELECT COUNT(*) FROM parcel").fetchone()[0]

@@ -80,6 +80,23 @@ BEGIN
 END;
 $$;
 
+-- 行锁需要 UPDATE 权限。仅在这个固定查询中借用所有者权限，
+-- 不允许工作人员直接更新货位。无匹配行时返回 NULL，停用时返回 FALSE。
+CREATE OR REPLACE FUNCTION public.b_lock_inbound_slot(
+    p_area_id INTEGER,
+    p_slot_no TEXT
+)
+RETURNS BOOLEAN
+LANGUAGE SQL VOLATILE STRICT SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$
+    SELECT s.is_enabled
+    FROM public.storage_slot AS s
+    WHERE s.area_id = $1 AND s.slot_no = $2
+    FOR UPDATE;
+$$;
+REVOKE ALL ON FUNCTION public.b_lock_inbound_slot(INTEGER, TEXT) FROM PUBLIC;
+
 CREATE OR REPLACE FUNCTION b_register_inbound(
     p_company_id INTEGER,
     p_tracking_no TEXT,
@@ -107,11 +124,8 @@ BEGIN
     IF actor IS NULL THEN
         RAISE EXCEPTION 'Inactive or invalid employee' USING ERRCODE = '42501';
     END IF;
-    SELECT is_enabled INTO enabled
-    FROM public.storage_slot
-    WHERE area_id = p_area_id AND slot_no = p_slot_no
-    FOR UPDATE;
-    IF NOT FOUND THEN
+    enabled := public.b_lock_inbound_slot(p_area_id, p_slot_no);
+    IF enabled IS NULL THEN
         RAISE EXCEPTION 'Slot not found' USING ERRCODE = 'P0002';
     END IF;
     IF NOT enabled THEN
