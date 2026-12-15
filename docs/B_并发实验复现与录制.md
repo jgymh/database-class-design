@@ -1,6 +1,6 @@
 # B 并发实验复现与录制
 
-三个双会话实验已由 `scripts/validate_b.py` 实际执行，原始会话 PID、阻塞关系、SQLSTATE 和最终结果见 `assets/b_evidence/test_records.json`。本文件提供在 DBeaver 中补录画面的操作顺序，不把已有结果整理图当作现场录屏。
+三个双会话实验已由 `scripts/validate_b.py` 实际执行，原始会话 PID、阻塞关系、SQLSTATE 和最终结果见 `assets/b_evidence/test_records.json`。本文件提供在 DBeaver 中补录画面的操作顺序，由本人手工截图，双会话现场素材另行录制。
 
 ## 准备连接
 

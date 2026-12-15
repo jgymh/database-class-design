@@ -23,7 +23,7 @@
 | 最小权限、只追加审计、哈希链 | 组角色无登录密码；普通应用角色不能改删日志；独立Python重算；篡改、尾删边界与并发追加有实际验证；不宣称外部不可篡改或不可抵赖 | S5、S6、AUDIT-TAIL-BOUNDARY、AUDIT-CONCURRENT、独立链头校验 | 数据库部分通过 |
 | SQL/Python风格与运行命令 | 整理显式列清单、4空格、脚本头及依赖；Python函数补类型和简短docstring；black/ruff通过；补规范中verify_audit_chain.py兼容入口 | SQL/工具源码、静态检查输出、delivery_checks.json | 已整改 |
 | 本地环境与交付可复现 | 补B环境模板；固定依赖；包内含权威字典和契约；无Git目录也可记录源文件摘要；包内逐文件SHA-256 | scripts/b.env.example、requirements-b*.txt、B_delivery_manifest.json | 已整改；包校验另记 |
-| 证据应标真实来源与版本 | 不再硬写开发前提交号，记录HEAD/状态/文件摘要；初轮66记录与22图历史归档；保留两张用户截图原像素；默认仅更新文字证据 | environment.json、history/、gui_screenshots.json | 已整改 |
+| 证据应标真实来源与版本 | 不再硬写开发前提交号，记录HEAD/状态/文件摘要；初轮66项记录历史归档，22张自动整理图于12月15日移除；保留两张用户截图原像素；只更新文字证据 | environment.json、history/、gui_screenshots.json | 已整改 |
 | 分支与提交规范 | 保持feature/b-sql，按中文Conventional Commits提交，后续按授权推送B分支并建立草稿PR；未合并main | git log、PR #1、github_submission.json | 已上传；组员评审待完成 |
 
 ## 数据库与证据版本
@@ -41,3 +41,6 @@
 4. 其他组员尚未review；现已按用户后续上传要求推送B分支并创建草稿PR #1，等待评审。未达到需要人工review及最终提交物齐全的团队DoD，不能宣称项目已最终交付。
 
 建表采取非破坏性IF NOT EXISTS加目录核对，替代规范示意中的DROP重建，以满足已有数据保留和可重复部署。发现契约漂移即停止，不自行修改A的契约。该取舍已写入B交接说明，供后续组员review。
+
+
+> 12 月 15 日补记。上文为 11 月 28 日记录。PR #1 已于 11 月 29 日合并，最新 84 项数据库复验及截图要求见 B_现场截图与答辩核对.md。
