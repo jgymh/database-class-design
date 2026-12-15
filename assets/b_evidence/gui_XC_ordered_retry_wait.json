@@ -1,0 +1,27 @@
+{
+  "database": "campus_parcel_b_verify_gui_20261215",
+  "observed_at": "2026-12-15T20:40:24.667181+08:00",
+  "ordered_parcel_ids": [
+    32,
+    33
+  ],
+  "sessions": [
+    [
+      "B_XC_RETRY_A",
+      195140,
+      "idle in transaction",
+      "Client",
+      []
+    ],
+    [
+      "B_XC_RETRY_B",
+      189176,
+      "active",
+      "Lock",
+      [
+        195140
+      ]
+    ]
+  ],
+  "source": "Two real DBeaver retry transactions use identical ascending row-lock order; B waits for A without a cycle"
+}

@@ -1,0 +1,38 @@
+{
+  "observed_at": "2026-12-15T20:38:14.717583+08:00",
+  "database": "campus_parcel_b_verify_gui_20261215",
+  "sessions": [
+    [
+      155488,
+      "idle in transaction (aborted)",
+      "Client",
+      "ClientRead",
+      []
+    ],
+    [
+      199132,
+      "idle",
+      "Client",
+      "ClientRead",
+      []
+    ]
+  ],
+  "source": "Real DBeaver cross-lock transaction state observation",
+  "ui_sqlstate": "40P01",
+  "ui_message": "deadlock detected",
+  "victim_pid": 155488,
+  "wait_cycle": [
+    {
+      "waiter_pid": 155488,
+      "blocker_pid": 199132,
+      "transaction": 1289
+    },
+    {
+      "waiter_pid": 199132,
+      "blocker_pid": 155488,
+      "transaction": 1290
+    }
+  ],
+  "victim_rollback_pending": false,
+  "both_sessions_idle_after_rollback": true
+}

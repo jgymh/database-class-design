@@ -1,0 +1,20 @@
+{
+  "database": "campus_parcel_b_verify_gui_20261215",
+  "observed_at": "2026-12-15T20:34:25.111349+08:00",
+  "sessions": [
+    [
+      "B_XC_A",
+      199132,
+      "idle in transaction"
+    ],
+    [
+      "B_XC_B",
+      155488,
+      "idle in transaction"
+    ]
+  ],
+  "first_locked_parcels": {
+    "A": 32,
+    "B": 33
+  }
+}

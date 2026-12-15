@@ -1,0 +1,18 @@
+{
+  "database": "campus_parcel_b_verify_gui_20261215",
+  "observed_at": "2026-12-15T20:22:45.743303+08:00",
+  "sessions": [
+    [
+      "B_XB_A",
+      193780,
+      "idle in transaction"
+    ],
+    [
+      "B_XB_B",
+      191952,
+      "idle"
+    ]
+  ],
+  "independent_reader_status": "WAITING",
+  "source": "Observed while DBeaver session A holds uncommitted RETURNED; session B separately saved its live reading in its temporary table"
+}

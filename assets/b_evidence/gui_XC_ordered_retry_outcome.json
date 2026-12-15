@@ -1,0 +1,27 @@
+{
+  "database": "campus_parcel_b_verify_gui_20261215",
+  "observed_at": "2026-12-15T20:40:57.848526+08:00",
+  "ordered_parcel_ids": [
+    32,
+    33
+  ],
+  "session_a_pid": 195140,
+  "session_b_pid": 189176,
+  "outcomes": [
+    [
+      189176,
+      "idle",
+      true,
+      [],
+      "COMMIT"
+    ],
+    [
+      195140,
+      "idle",
+      true,
+      [],
+      "-- 两会话统一升序后，提交重试 A 的原事务。\nCOMMIT"
+    ]
+  ],
+  "source": "Observed after A commits and previously blocked B completes its ordered lock query and COMMIT"
+}

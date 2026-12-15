@@ -11,6 +11,7 @@ def main() -> None:
     """保留真实输入输出，只更新文本记录。"""
     records = json.loads((OUT / "test_records.json").read_text(encoding="utf-8"))
     env = json.loads((OUT / "environment.json").read_text(encoding="utf-8"))
+    screenshots = json.loads((OUT / "gui_screenshots.json").read_text(encoding="utf-8"))
     md = [
         "# B 数据库验收记录",
         "",
@@ -18,7 +19,9 @@ def main() -> None:
         "",
         f"本次 {len(records)} 项记录，{sum(r['passed'] for r in records)} 项通过。完整输入、预期、实际结果和执行时间见 `test_records.json`。",
         "",
-        "以下记录由自动化脚本实际执行；不代表人工评审或 C 的端到端验收。GUI_01/02 是用户提供的原始截图。已移除自动生成的整理图。原始数据见 JSON 和 CSV，后续仅归档用户手工截图。",
+        "以下记录由自动化脚本实际执行；不代表组员评审或应用端到端验收。已移除自动生成的整理图，手工现场证据见 gui_screenshots.json 和 截图归档记录.md。",
+        "",
+        f"当前登记 {len(screenshots['files'])} 张用户提供的 DBeaver 原图。各图所属数据库及执行时间见逐图元数据。",
         "",
         "| 编号 | 预期 | 实际摘要 | 结论 |",
         "| --- | --- | --- | --- |",

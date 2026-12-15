@@ -1,0 +1,19 @@
+{
+  "database": "campus_parcel_b_verify_gui_20261215",
+  "checked_at": "2026-12-15T20:45:22.396799+08:00",
+  "table_count": 14,
+  "parcel_status_counts": {
+    "RETURNED": 15,
+    "PICKED_UP": 76,
+    "WAITING": 69
+  },
+  "parcel_count": 160,
+  "audit_chain_errors": [],
+  "other_open_transactions": [],
+  "query_indexes": [
+    "idx_exception_parcel_status",
+    "idx_parcel_customer_time",
+    "idx_parcel_status_time"
+  ],
+  "note": "X-A intentionally committed one pickup for parcel30; initial GUI data were70/75/15, final69/76/15. X-B and temporary S6 changes rolled back; X-C lock-only transactions ended."
+}
