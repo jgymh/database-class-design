@@ -85,17 +85,19 @@ prev_hash = 上一行的 row_hash
 
 | 措施 | 状态 | 证据文件 / 截图 | 未实现原因（若适用） |
 |---|---|---|---|
-| 加盐口令散列 | 待填 | — | — |
-| 参数化查询 | 待填 | — | — |
-| 后端 RBAC + 归属校验 | 待填 | — | — |
-| 最小权限 + 脱敏视图 | 待填 | — | — |
-| 取件码不明文落库 | 待填 | — | — |
-| 失败锁定与恒定时间比较 | 待填 | — | — |
-| 只追加日志 + 哈希链 | 待填 | — | — |
-| RLS 策略 | 待填 | — | — |
-| CSRF Token / TOTP / HTTPS | 待填 | — | — |
+| 加盐口令散列 | 待填（C） | `sql/20_seed.sql`、`scripts/generate_seed.py` 仅含 B 的测试账号 Argon2id 独立盐；登录实现归 C | `backend/` 与登录鉴权尚未提交 |
+| 参数化查询 | 部分：B 脚本已用绑定参数，C 接口待确认 | `scripts/demo_customer_crud.py`、`sql/30_queries.sql` | API 层参数化与 S1 注入测试待 C 提供 |
+| 后端 RBAC + 归属校验 | 待填（C） | — | `backend/` 与 S2/S3 越权测试记录未提交 |
+| 最小权限 + 脱敏视图 | 已实现（B） | `sql/60_security.sql`、`sql/40_views_indexes.sql`；验收记录 S5 / S6 / S7-DB-VIEWS / VIEW-BASE-CONSISTENCY | — |
+| 取件码不明文落库 | 已实现（B 侧存储） | `sql/00_schema.sql`（`pickup_code_hash` / `pickup_code_enc`）、`scripts/generate_seed.py`；SEED-CRYPTO（160 件，无明文输出） | 取件码核验与恒定时间比较归 C，尚未实现 |
+| 失败锁定与恒定时间比较 | 待填（C） | — | B 交接明确不复用账号登录失败字段冒充取件失败计数，由 C 落实 S4 |
+| 只追加日志 + 哈希链 | 已实现（B） | `sql/10_constraints.sql`（触发器 / 链校验函数）、`sql/60_security.sql`（`REVOKE`）、`scripts/verify_audit.py`；S5 / S6 / AUDIT-INDEPENDENT / AUDIT-TAIL-BOUNDARY / AUDIT-CONCURRENT | 局限：仅检查库内现存链，不保证发现尾删或整链重写；未部署外部不可篡改归档，不能写「不可抵赖」 |
+| RLS 策略 | 已实现（B） | `sql/60_security.sql`；`docs/B_数据库实现与交接.md`「权限与安全边界」 | `SET LOCAL app.current_customer_id` 由可信后端写入，不是共享连接账号的独立身份隔离 |
+| CSRF Token / TOTP / HTTPS | 待填（C，可选） | — | 可选项；未实现须在报告第 9 章写明取舍理由 |
 
-A 统稿时向 B、C 逐项收取证据，**各自对本部分真实性负责**，不得代填。
+> **状态口径**：`已实现（B）` 依据 `docs/B_数据库实现与交接.md` 与 `assets/b_evidence/` 已归档证据填写，最终由 B 在 PR 中确认；`待填（C）` 项 A 不代填，待 C 提交 `backend/` 与 S1—S7 记录后逐项补。更新：2026-12-15（A）。填表只依据仓库内可核查文件，不依据口头进度。
+>
+> A 统稿时向 B、C 逐项收取证据，**各自对本部分真实性负责**，不得代填；答辩时须如实区分「已实现 / 仅设计」。
 
 ## 4. 报告三节的组织提纲（A 执笔）
 
