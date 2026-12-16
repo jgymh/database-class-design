@@ -85,17 +85,17 @@ prev_hash = 上一行的 row_hash
 
 | 措施 | 状态 | 证据文件 / 截图 | 未实现原因（若适用） |
 |---|---|---|---|
-| 加盐口令散列 | 待填（C） | `sql/20_seed.sql`、`scripts/generate_seed.py` 仅含 B 的测试账号 Argon2id 独立盐；登录实现归 C | `backend/` 与登录鉴权尚未提交 |
-| 参数化查询 | 部分：B 脚本已用绑定参数，C 接口待确认 | `scripts/demo_customer_crud.py`、`sql/30_queries.sql` | API 层参数化与 S1 注入测试待 C 提供 |
-| 后端 RBAC + 归属校验 | 待填（C） | — | `backend/` 与 S2/S3 越权测试记录未提交 |
+| 加盐口令散列 | 已实现（B 种子 + C 登录） | `sql/20_seed.sql`、`scripts/generate_seed.py`（演示账号 Argon2id 独立随机盐）；`backend/services/crypto.py`（`hash_password` / `verify_password`，`pwd_algo=argon2id_v1`）、`backend/services/auth_service.py`；证据 `C-F-02`、`C-S1`，单元测试 `test_crypto_pickup_codes.py` | — |
+| 参数化查询 | 已实现（B 脚本 + C 接口） | B 验收脚本使用绑定参数（`scripts/validate_mysql.py`、`scripts/mysql_common.py`）；`backend/` 全部 SQL 使用 PyMySQL `%s` 参数绑定，`backend/services/validation.py` 的 `escape_like` 转义 LIKE 通配符；证据 `C-S1`、`C-F-05`、`C-F-10` | — |
+| 后端 RBAC + 归属校验 | 已实现（C） | `backend/api/common.py`（`require_roles` 会话/CSRF/角色校验、越权写 `PERMISSION_DENIED` 审计）、`backend/services/customer_service.py`（本人包裹归属校验 + `customer_parcel_masked_view` / `@current_customer_id`）；证据 `C-P-01` — `C-P-04`、`C-S2`、`C-S3` | MySQL 8 无原生 RLS，采用「归属过滤视图 + 会话变量 + 后端归属校验」；`@current_customer_id` 由可信后端连接设置，不是共享连接账号的独立身份隔离 |
 | 最小权限 + 脱敏视图 | 已实现（B） | `sql/60_security.sql`、`sql/40_views_indexes.sql`；验收记录 S5 / S6 / S7-DB-VIEWS / VIEW-BASE-CONSISTENCY | — |
-| 取件码不明文落库 | 已实现（B 侧存储） | `sql/00_schema.sql`（`pickup_code_hash` / `pickup_code_enc`）、`scripts/generate_seed.py`；SEED-CRYPTO（160 件，无明文输出） | 取件码核验与恒定时间比较归 C，尚未实现 |
-| 失败锁定与恒定时间比较 | 待填（C） | — | B 交接明确不复用账号登录失败字段冒充取件失败计数，由 C 落实 S4 |
+| 取件码不明文落库 | 已实现（B 存储 + C 核验展示） | `sql/00_schema.sql`（`pickup_code_hash` / `pickup_code_enc`）、`scripts/generate_seed.py`；`backend/services/crypto.py`（HMAC-SHA256 核验、AES-256-GCM 仅在本人接口按密文解密展示）、`backend/services/parcel_service.py`；证据 `C-F-03`、`C-F-04`、`C-S7` | — |
+| 失败锁定与恒定时间比较 | 已实现（C） | `backend/services/parcel_service.py`（同一包裹连续 5 次取件核验失败锁定 10 分钟，锁定期内即使取件码正确也返回 423；计数独立于登录失败）、`backend/services/crypto.py`（`hmac.compare_digest` 比较取件码 HMAC）、`backend/services/auth_service.py`（账号登录失败 5 次锁定 10 分钟）；证据 `C-T-03`、`C-S4`、`C-P-04` | — |
 | 只追加日志 + 哈希链 | 已实现（B） | `sql/10_constraints.sql`（触发器 / 链校验函数）、`sql/60_security.sql`（`REVOKE`）、`scripts/verify_audit.py`；S5 / S6 / AUDIT-INDEPENDENT / AUDIT-TAIL-BOUNDARY / AUDIT-CONCURRENT | 局限：仅检查库内现存链，不保证发现尾删或整链重写；未部署外部不可篡改归档，不能写「不可抵赖」 |
 | 归属过滤视图 | 已实现（B） | `sql/60_security.sql`；`docs/B_数据库实现与交接.md`「权限与安全边界」 | `SET @current_customer_id` 由可信后端写入，不是共享连接账号的独立身份隔离 |
-| CSRF Token / TOTP / HTTPS | 待填（C，可选） | — | 可选项；未实现须在报告第 9 章写明取舍理由 |
+| CSRF Token / TOTP / HTTPS | 部分实现（CSRF Token 已实现；TOTP、HTTPS 未实现，可选） | `backend/api/auth.py` 登录与 `/api/auth/me` 下发会话 `csrf_token`，`backend/api/common.py` 对非 GET/HEAD/OPTIONS 请求校验 `X-CSRF-Token`（`hmac.compare_digest`），`frontend/static/js/api.js` 自动附带；全部写请求用例（如 `C-F-02`、`C-F-03`、`C-P-02`、`C-P-03`）携带令牌通过，接口契约见 `docs/contract.md` 第 5 节 | TOTP 二次验证与 HTTPS 自签证书为可选加分项，课程设计范围内未实现；本地演示使用 HTTP，正式部署需由反向代理启用 HTTPS；报告第 9 章写明取舍理由与风险 |
 
-> **状态口径**：`已实现（B）` 依据 `docs/B_数据库实现与交接.md` 与 `assets/b_evidence/` 已归档证据填写，最终由 B 在 PR 中确认；`待填（C）` 项 A 不代填，待 C 提交 `backend/` 与 S1—S7 记录后逐项补。更新：2026-12-15（A）。填表只依据仓库内可核查文件，不依据口头进度。
+> **状态口径**：`已实现（C）` / `部分实现` 依据 `backend/` 源码与 `assets/c_evidence/`（MySQL 8 实测运行编号 `20261216-172011`，20/20 通过）填写，由 C 对真实性负责；`已实现（B）` 项依据 B 已归档证据填写，最终由 B 确认。更新：2026-12-16（C 补填应用层项，B/A 项未改动）。填表只依据仓库内可核查文件，不依据口头进度。
 >
 > A 统稿时向 B、C 逐项收取证据，**各自对本部分真实性负责**，不得代填；答辩时须如实区分「已实现 / 仅设计」。
 
