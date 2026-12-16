@@ -8,7 +8,7 @@
 1. 用本地 .env 的管理员连接重建独立测试库（默认 campus_parcel_c_apptest）；
 2. 生成种子 SQL（scripts/generate_seed.py，结束后恢复仓库内 sql/20_seed.sql）、
    部署 B 部分 SQL（scripts/run_b.py）与应用最小权限角色（scripts/setup_app_roles.py）；
-3. 通过 Flask 应用真实路由 + 真实 PostgreSQL 执行 20 项应用用例，逐项记录请求/响应/数据库核对；
+3. 通过 Flask 应用真实路由 + 真实 MySQL 8.0 执行 20 项应用用例，逐项记录请求/响应/数据库核对；
 4. 输出 assets/c_evidence/应用测试记录.md、app_test_records.json 与 logs/<用例编号>.json。
 
 日志脱敏：口令、CSRF 令牌与正确取件码不写入证据文件；不记录会话 Cookie 与密钥。
@@ -26,13 +26,11 @@ import sys
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 from zoneinfo import ZoneInfo
 
-import psycopg
-from psycopg import sql
-from psycopg.conninfo import conninfo_to_dict, make_conninfo
-from psycopg.rows import dict_row
+import pymysql
+from pymysql.cursors import DictCursor
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -41,6 +39,12 @@ if str(ROOT) not in sys.path:
 from backend import create_app  # noqa: E402
 from backend.config import Settings, load_env  # noqa: E402
 from backend.services import crypto  # noqa: E402
+
+SCRIPTS_DIR = ROOT / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+from db_common import connect as db_connect  # noqa: E402
+from db_common import parse_url  # noqa: E402
 
 TZ = ZoneInfo("Asia/Shanghai")
 TESTER = "C（杨）"
@@ -55,6 +59,10 @@ CASE_ORDER = [
     "F-01", "F-02", "F-03", "F-04", "F-05", "F-06", "F-07", "F-08", "F-09", "F-10",
     "T-03", "P-01", "P-02", "P-03", "P-04", "S1", "S2", "S3", "S4", "S7",
 ]
+BOOLEAN_KEYS = {
+    "is_active", "is_enabled", "is_locked", "is_occupied", "argon2",
+    "has_open", "has_resolved_at", "has_open_exception", "has_open_exception",
+}
 
 
 def now_iso(moment: datetime | None = None) -> str:
@@ -208,11 +216,12 @@ class Recorder:
     """全局记录器：管理数据库连接、脱敏响应缓存与输出文件。"""
 
     def __init__(self, *, run_id: str, db_name: str, admin_conn, query_dsn: str,
-                 aes_key: bytes, output_dir: Path):
+                 app_dsn: str, aes_key: bytes, output_dir: Path):
         self.run_id = run_id
         self.db_name = db_name
         self.admin_conn = admin_conn
         self.query_dsn = query_dsn
+        self.app_dsn = app_dsn
         self.aes_key = aes_key
         self.output_dir = output_dir
         self.secret_codes: set[str] = set()
@@ -221,13 +230,17 @@ class Recorder:
         self.meta: dict = {}
 
     def query(self, query: str, params: tuple = ()) -> list[dict]:
-        with self.admin_conn.cursor(row_factory=dict_row) as cur:
-            if params:
-                cur.execute(query, params)
-            else:
-                cur.execute(query)
+        with self.admin_conn.cursor() as cur:
+            cur.execute(query, params if params else None)
             rows = cur.fetchall() if cur.description else []
-        return [jsonable(dict(row)) for row in rows]
+        result = []
+        for row in rows:
+            item = jsonable(dict(row))
+            for key in BOOLEAN_KEYS & item.keys():
+                if item[key] is not None:
+                    item[key] = bool(item[key])
+            result.append(item)
+        return result
 
     def do(self, case: Case, client: Client, name: str, method: str, path: str, *,
            body: dict | None = None, params: dict | None = None, csrf: bool = True) -> Result:
@@ -296,20 +309,38 @@ class Recorder:
 # ---------- 数据库准备 ----------
 
 
+def url_with_db(dsn: str, db_name: str) -> str:
+    """替换 MySQL 连接串中的库名，保留账号、口令与主机端口。"""
+    if not re.fullmatch(r"[A-Za-z0-9_]+", db_name):
+        raise ValueError("测试库名只允许字母、数字与下划线")
+    cfg = parse_url(dsn)
+    return (
+        f"mysql://{quote(cfg['user'], safe='')}:{quote(cfg['password'], safe='')}"
+        f"@{cfg['host']}:{cfg['port']}/{db_name}"
+    )
+
+
 def build_test_database(db_name: str, admin_dsn: str, app_dsn: str) -> tuple[str, str, list[str]]:
-    """重建测试库并执行 B 的 SQL 与应用角色部署脚本，返回测试库 DSN。"""
-    maint_dsn = make_conninfo(**{**conninfo_to_dict(admin_dsn), "dbname": "postgres"})
-    test_admin_dsn = make_conninfo(**{**conninfo_to_dict(admin_dsn), "dbname": db_name})
-    test_app_dsn = make_conninfo(**{**conninfo_to_dict(app_dsn), "dbname": db_name})
-    with psycopg.connect(maint_dsn, autocommit=True) as conn:
-        conn.execute(
-            sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(db_name))
+    """重建 MySQL 测试库并执行种子生成、SQL 部署与应用账号授权脚本。"""
+    admin_cfg = parse_url(admin_dsn)
+    test_admin_dsn = url_with_db(admin_dsn, db_name)
+    test_app_dsn = url_with_db(app_dsn, db_name)
+    conn = pymysql.connect(
+        host=admin_cfg["host"],
+        port=admin_cfg["port"],
+        user=admin_cfg["user"],
+        password=admin_cfg["password"],
+        charset="utf8mb4",
+        autocommit=True,
+    )
+    try:
+        cur = conn.cursor()
+        cur.execute(f"DROP DATABASE IF EXISTS `{db_name}`")
+        cur.execute(
+            f"CREATE DATABASE `{db_name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
         )
-        conn.execute(
-            sql.SQL("CREATE DATABASE {} ENCODING 'UTF8' TEMPLATE template0").format(
-                sql.Identifier(db_name)
-            )
-        )
+    finally:
+        conn.close()
     seed_path = ROOT / "sql" / "20_seed.sql"
     original_seed = seed_path.read_bytes()
     logs: list[str] = []
@@ -625,11 +656,14 @@ def run_cases(rec: Recorder, app, *, seed_password: str, db_logs: list[str]) -> 
     c.check("库中 HMAC 摘要与返回的取件码核验一致", True, hmac_ok)
     rows = c.db(
         "核对取件码相关列（仅密文与摘要，无明文列）",
-        """SELECT column_name FROM information_schema.columns
-           WHERE table_schema = 'public' AND table_name = 'parcel'
+        """SELECT column_name AS column_name FROM information_schema.columns
+           WHERE table_schema = DATABASE() AND table_name = 'parcel'
              AND column_name LIKE '%pickup_code%' ORDER BY column_name""",
     )
-    c.check("parcel 表仅保存取件码密文与摘要列", ["pickup_code_enc", "pickup_code_hash"],
+    # MySQL 8 用 STORED 生成列 waiting_pickup_code_key 实现 WAITING 取件码唯一索引；
+    # 表内仍无明文取件码列，只有密文、HMAC 摘要与条件唯一键生成列。
+    c.check("parcel 表仅保存取件码密文、摘要与条件唯一键生成列（无明文列）",
+            ["pickup_code_enc", "pickup_code_hash", "waiting_pickup_code_key"],
             [row["column_name"] for row in rows], key=True)
     rows = c.db(
         "核对包裹状态与 INBOUND 事件",
@@ -1025,15 +1059,17 @@ def run_cases(rec: Recorder, app, *, seed_password: str, db_logs: list[str]) -> 
     r = c.req(staff, "统计总览 /api/statistics/overview", "GET", "/api/statistics/overview")
     overview = r.data or {}
     status_rows = rec.query("SELECT status, COUNT(*) AS n FROM parcel GROUP BY status")
-    by_status = {row["status"]: row["n"] for row in status_rows}
+    by_status = {row["status"]: int(row["n"]) for row in status_rows}
     total = sum(by_status.values())
     exc_counts = rec.query(
-        """SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE status = 'OPEN') AS open
+        """SELECT COUNT(*) AS total,
+                  COALESCE(SUM(CASE WHEN status = 'OPEN' THEN 1 ELSE 0 END), 0) AS open
            FROM exception_record"""
     )[0]
     slot_counts = rec.query(
-        """SELECT COUNT(*) FILTER (WHERE is_enabled) AS enabled,
-                  COUNT(*) FILTER (WHERE is_enabled AND is_occupied) AS occupied
+        """SELECT COALESCE(SUM(CASE WHEN is_enabled = 1 THEN 1 ELSE 0 END), 0) AS enabled,
+                  COALESCE(SUM(CASE WHEN is_enabled = 1 AND is_occupied = 1 THEN 1 ELSE 0 END), 0)
+                      AS occupied
            FROM (
                SELECT s.is_enabled,
                       EXISTS (SELECT 1 FROM parcel AS p
@@ -1045,14 +1081,15 @@ def run_cases(rec: Recorder, app, *, seed_password: str, db_logs: list[str]) -> 
     customer_count = rec.query("SELECT COUNT(*) AS n FROM customer")[0]["n"]
     overdue_count = rec.query(
         """SELECT COUNT(*) AS n FROM parcel
-           WHERE status = 'WAITING' AND arrived_at < CURRENT_TIMESTAMP - make_interval(days => 3)"""
+           WHERE status = 'WAITING'
+             AND arrived_at < DATE_SUB(CURRENT_TIMESTAMP(6), INTERVAL 3 DAY)"""
     )[0]["n"]
     today_inbound = rec.query(
         """SELECT COUNT(*) AS n FROM parcel
-           WHERE arrived_at >= date_trunc('day', CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Shanghai')
-                 AT TIME ZONE 'Asia/Shanghai'"""
+           WHERE arrived_at >= CAST(CURDATE() AS DATETIME)"""
     )[0]["n"]
-    enabled, occupied = slot_counts["enabled"], slot_counts["occupied"]
+    enabled, occupied = int(slot_counts["enabled"]), int(slot_counts["occupied"])
+    open_exceptions = int(exc_counts["open"])
     oracle_overview = {
         "waiting_count": by_status.get("WAITING", 0),
         "picked_up_count": by_status.get("PICKED_UP", 0),
@@ -1060,8 +1097,8 @@ def run_cases(rec: Recorder, app, *, seed_password: str, db_logs: list[str]) -> 
         "total_parcels": total,
         "today_inbound": today_inbound,
         "overdue_count": overdue_count,
-        "open_exception_count": exc_counts["open"],
-        "exception_count": exc_counts["total"],
+        "open_exception_count": open_exceptions,
+        "exception_count": int(exc_counts["total"]),
         "enabled_slot_count": enabled,
         "occupied_slot_count": occupied,
         "occupancy_percent": round(100.0 * occupied / enabled, 2) if enabled else 0.0,
@@ -1070,19 +1107,19 @@ def run_cases(rec: Recorder, app, *, seed_password: str, db_logs: list[str]) -> 
     actual_overview = {key: overview.get(key) for key in oracle_overview}
     c.check("总览 12 项计数与独立 SQL 对照一致", oracle_overview, actual_overview, key=True,
             summary=f"12 项一致（总包裹 {total}，待取 {by_status.get('WAITING', 0)}，"
-                    f"货位 {occupied}/{enabled}，滞留 {overdue_count}，开放异常 {exc_counts['open']}）")
+                    f"货位 {occupied}/{enabled}，滞留 {overdue_count}，开放异常 {open_exceptions}）")
 
     r = c.req(staff, "公司统计 /api/statistics/companies", "GET", "/api/statistics/companies")
     companies = (r.data or {}).get("items", [])
     oracle_companies = rec.query(
         """SELECT cc.company_id, cc.company_name,
                   COUNT(p.parcel_id) AS inbound_count,
-                  COUNT(p.parcel_id) FILTER (WHERE p.status = 'PICKED_UP') AS picked_up_count,
-                  COUNT(p.parcel_id) FILTER (WHERE p.status = 'WAITING') AS waiting_count,
-                  COUNT(p.parcel_id) FILTER (WHERE p.status = 'RETURNED') AS returned_count,
-                  COUNT(p.parcel_id) FILTER (
-                      WHERE p.status = 'WAITING'
-                        AND p.arrived_at < CURRENT_TIMESTAMP - INTERVAL '3 days') AS overdue_count
+                  COALESCE(SUM(CASE WHEN p.status = 'PICKED_UP' THEN 1 ELSE 0 END), 0) AS picked_up_count,
+                  COALESCE(SUM(CASE WHEN p.status = 'WAITING' THEN 1 ELSE 0 END), 0) AS waiting_count,
+                  COALESCE(SUM(CASE WHEN p.status = 'RETURNED' THEN 1 ELSE 0 END), 0) AS returned_count,
+                  COALESCE(SUM(CASE WHEN p.status = 'WAITING'
+                                    AND p.arrived_at < DATE_SUB(CURRENT_TIMESTAMP(6), INTERVAL 3 DAY)
+                                    THEN 1 ELSE 0 END), 0) AS overdue_count
            FROM courier_company AS cc LEFT JOIN parcel AS p ON p.company_id = cc.company_id
            GROUP BY cc.company_id, cc.company_name ORDER BY cc.company_id"""
     )
@@ -1093,17 +1130,15 @@ def run_cases(rec: Recorder, app, *, seed_password: str, db_logs: list[str]) -> 
     r = c.req(staff, "月度趋势 /api/statistics/monthly", "GET", "/api/statistics/monthly")
     monthly = {item["month"]: item for item in (r.data or {}).get("items", [])}
     oracle_in = {
-        row["month"]: row["n"] for row in rec.query(
-            """SELECT to_char(date_trunc('month', arrived_at AT TIME ZONE 'Asia/Shanghai'),
-                             'YYYY-MM') AS month, COUNT(*) AS n
-               FROM parcel GROUP BY 1"""
+        row["month"]: int(row["n"]) for row in rec.query(
+            """SELECT DATE_FORMAT(arrived_at, '%Y-%m') AS month, COUNT(*) AS n
+               FROM parcel GROUP BY DATE_FORMAT(arrived_at, '%Y-%m')"""
         )
     }
     oracle_pick = {
-        row["month"]: row["n"] for row in rec.query(
-            """SELECT to_char(date_trunc('month', picked_up_at AT TIME ZONE 'Asia/Shanghai'),
-                             'YYYY-MM') AS month, COUNT(*) AS n
-               FROM pickup_record GROUP BY 1"""
+        row["month"]: int(row["n"]) for row in rec.query(
+            """SELECT DATE_FORMAT(picked_up_at, '%Y-%m') AS month, COUNT(*) AS n
+               FROM pickup_record GROUP BY DATE_FORMAT(picked_up_at, '%Y-%m')"""
         )
     }
     months = sorted(set(oracle_in) | set(oracle_pick))
@@ -1120,18 +1155,19 @@ def run_cases(rec: Recorder, app, *, seed_password: str, db_logs: list[str]) -> 
     occupancy = (r.data or {}).get("items", [])
     area_rows = rec.query("SELECT area_id, area_name FROM storage_area ORDER BY area_id")
     enabled_rows = rec.query(
-        """SELECT area_id, COUNT(*) FILTER (WHERE is_enabled) AS enabled_slots
+        """SELECT area_id,
+                  COALESCE(SUM(CASE WHEN is_enabled = 1 THEN 1 ELSE 0 END), 0) AS enabled_slots
            FROM storage_slot GROUP BY area_id"""
     )
     occupied_rows = rec.query(
         """SELECT s.area_id, COUNT(*) AS occupied_slots
            FROM parcel AS p
            JOIN storage_slot AS s ON s.area_id = p.area_id AND s.slot_no = p.slot_no
-           WHERE p.status = 'WAITING' AND s.is_enabled
+           WHERE p.status = 'WAITING' AND s.is_enabled = 1
            GROUP BY s.area_id"""
     )
-    enabled_map = {row["area_id"]: row["enabled_slots"] for row in enabled_rows}
-    occupied_map = {row["area_id"]: row["occupied_slots"] for row in occupied_rows}
+    enabled_map = {row["area_id"]: int(row["enabled_slots"]) for row in enabled_rows}
+    occupied_map = {row["area_id"]: int(row["occupied_slots"]) for row in occupied_rows}
     oracle_occupancy = [
         {
             "area_id": area["area_id"], "area_name": area["area_name"],
@@ -1154,7 +1190,7 @@ def run_cases(rec: Recorder, app, *, seed_password: str, db_logs: list[str]) -> 
                           WHERE e.parcel_id = p.parcel_id AND e.status = 'OPEN') AS has_open
            FROM parcel AS p
            WHERE p.status = 'WAITING'
-             AND p.arrived_at < CURRENT_TIMESTAMP - make_interval(days => 3)
+             AND p.arrived_at < DATE_SUB(CURRENT_TIMESTAMP(6), INTERVAL 3 DAY)
            ORDER BY p.parcel_id"""
     )
     oracle_overdue_map = {row["parcel_id"]: row["has_open"] for row in oracle_overdue}
@@ -1170,25 +1206,29 @@ def run_cases(rec: Recorder, app, *, seed_password: str, db_logs: list[str]) -> 
     r = c.req(staff, "安全事件统计 /api/statistics/security", "GET", "/api/statistics/security")
     security = r.data or {}
     oracle_daily = rec.query(
-        """SELECT to_char((occurred_at AT TIME ZONE 'Asia/Shanghai')::date, 'YYYY-MM-DD') AS event_date,
-                  COUNT(*) FILTER (WHERE action = 'LOGIN' AND result IN ('DENIED', 'FAILED'))
-                      AS login_failures,
-                  COUNT(*) FILTER (WHERE action = 'PICKUP_VERIFY_FAIL' AND result IN ('DENIED', 'FAILED'))
+        """SELECT DATE_FORMAT(occurred_at, '%Y-%m-%d') AS event_date,
+                  COALESCE(SUM(CASE WHEN action = 'LOGIN' AND result IN ('DENIED', 'FAILED')
+                                    THEN 1 ELSE 0 END), 0) AS login_failures,
+                  COALESCE(SUM(CASE WHEN action = 'PICKUP_VERIFY_FAIL'
+                                     AND result IN ('DENIED', 'FAILED') THEN 1 ELSE 0 END), 0)
                       AS pickup_verify_failures,
-                  COUNT(*) FILTER (WHERE action = 'PERMISSION_DENIED' AND result IN ('DENIED', 'FAILED'))
+                  COALESCE(SUM(CASE WHEN action = 'PERMISSION_DENIED'
+                                     AND result IN ('DENIED', 'FAILED') THEN 1 ELSE 0 END), 0)
                       AS permission_denials
            FROM security_audit_log
-           GROUP BY (occurred_at AT TIME ZONE 'Asia/Shanghai')::date
+           GROUP BY DATE_FORMAT(occurred_at, '%Y-%m-%d')
            ORDER BY event_date DESC"""
     )
     c.check("安全事件按日视图与独立聚合一致", oracle_daily, security.get("daily"))
     oracle_week = rec.query(
-        """SELECT COUNT(*) FILTER (WHERE action = 'LOGIN') AS login_failures,
-                  COUNT(*) FILTER (WHERE action = 'PICKUP_VERIFY_FAIL') AS pickup_verify_failures,
-                  COUNT(*) FILTER (WHERE action = 'PERMISSION_DENIED') AS permission_denials
+        """SELECT COALESCE(SUM(CASE WHEN action = 'LOGIN' THEN 1 ELSE 0 END), 0) AS login_failures,
+                  COALESCE(SUM(CASE WHEN action = 'PICKUP_VERIFY_FAIL' THEN 1 ELSE 0 END), 0)
+                      AS pickup_verify_failures,
+                  COALESCE(SUM(CASE WHEN action = 'PERMISSION_DENIED' THEN 1 ELSE 0 END), 0)
+                      AS permission_denials
            FROM security_audit_log
-           WHERE occurred_at >= CURRENT_TIMESTAMP - make_interval(days => 7)
-             AND occurred_at <= CURRENT_TIMESTAMP AND result IN ('DENIED', 'FAILED')"""
+           WHERE occurred_at >= DATE_SUB(CURRENT_TIMESTAMP(6), INTERVAL 7 DAY)
+             AND occurred_at <= CURRENT_TIMESTAMP(6) AND result IN ('DENIED', 'FAILED')"""
     )[0]
     c.check("近 7 天安全汇总与独立 SQL 一致且仅统计失败类", oracle_week,
             security.get("last_7_days"), key=True,
@@ -1577,7 +1617,8 @@ def run_cases(rec: Recorder, app, *, seed_password: str, db_logs: list[str]) -> 
     r = c.req(s1_client, "提交 SQL 注入载荷登录", "POST", "/api/auth/login",
               body={"username": injection, "password": injection}, csrf=False)
     body_text = json.dumps(r.body, ensure_ascii=False)
-    leak_terms = ["SQLSTATE", "syntax", "SELECT", "FROM", "pg_", "password_hash", "Traceback"]
+    leak_terms = ["SQLSTATE", "syntax", "SELECT", "FROM", "mysql", "pymysql",
+                  "password_hash", "Traceback"]
     c.check("注入载荷登录失败 401 且提示用户名或密码错误", True,
             r.status == 401 and r.message == "用户名或密码错误" and r.data is None, key=True,
             summary=f"HTTP {r.status}，message={r.message}，data=null")
@@ -1736,8 +1777,12 @@ def run_cases(rec: Recorder, app, *, seed_password: str, db_logs: list[str]) -> 
     c.check("security_audit_log 恰有 5 条 PICKUP_VERIFY_FAIL/FAILED（第 6 次不追加）", True,
             len(rows) == 5 and streaks == [1, 2, 3, 4, 5], key=True,
             summary=f"日志 {len(rows)} 条，连续次数 {streaks}")
-    last_failed = datetime.fromisoformat(rows[-1]["occurred_at"])
-    locked_until_api = datetime.fromisoformat(r6.data["locked_until"])
+    def parse_aware(text: str) -> datetime:
+        moment = datetime.fromisoformat(text)
+        return moment if moment.tzinfo else moment.replace(tzinfo=TZ)
+
+    last_failed = parse_aware(rows[-1]["occurred_at"])
+    locked_until_api = parse_aware(r6.data["locked_until"])
     delta_ok = abs((locked_until_api - (last_failed + timedelta(minutes=10))).total_seconds()) <= 2
     c.check("锁定截止时间 = 第 5 次失败时间 + 10 分钟", True, delta_ok)
     rows = c.db(
@@ -1814,8 +1859,9 @@ def run_cases(rec: Recorder, app, *, seed_password: str, db_logs: list[str]) -> 
 
     view_rows = c.db(
         "核对 4 个视图的列名",
-        """SELECT table_name, column_name FROM information_schema.columns
-           WHERE table_schema = 'public'
+        """SELECT table_name AS table_name, column_name AS column_name
+           FROM information_schema.columns
+           WHERE table_schema = DATABASE()
              AND table_name IN ('overdue_parcels_view', 'company_parcel_statistics_view',
                                 'customer_parcel_masked_view', 'security_event_statistics_view')
            ORDER BY table_name, ordinal_position""",
@@ -1827,16 +1873,34 @@ def run_cases(rec: Recorder, app, *, seed_password: str, db_logs: list[str]) -> 
             len(view_names) == 4 and bad_columns == [], key=True,
             summary=f"视图 {len(view_names)} 个、共 {len(view_columns)} 列，敏感列 0 个")
 
+    # MySQL 8 无原生 RLS：以 app_customer 最小权限账号在事务内设置 @current_customer_id
+    # 后读取归属过滤视图，验证仅返回本人脱敏行。
     masked_rows = []
-    with psycopg.connect(rec.query_dsn) as conn:
-        with conn.cursor(row_factory=dict_row) as cur:
-            cur.execute("SELECT set_config('app.current_customer_id', '1', true)")
+    app_cfg = parse_url(rec.app_dsn)
+    view_conn = pymysql.connect(
+        host=app_cfg["host"],
+        port=app_cfg["port"],
+        user="app_customer",
+        password=app_cfg["password"],
+        database=app_cfg["database"],
+        charset="utf8mb4",
+        autocommit=False,
+        cursorclass=DictCursor,
+    )
+    try:
+        with view_conn.cursor() as cur:
+            cur.execute("SET SESSION time_zone = '+08:00'")
+            cur.execute("SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED")
+            cur.execute("START TRANSACTION")
+            cur.execute("SET @current_customer_id = %s", (1,))
             cur.execute(
                 """SELECT masked_tracking_no, masked_phone, customer_name
                    FROM customer_parcel_masked_view"""
             )
             masked_rows = [dict(row) for row in cur.fetchall()]
-        conn.rollback()
+        view_conn.rollback()
+    finally:
+        view_conn.close()
     expected_own = rec.query("SELECT COUNT(*) AS n FROM parcel WHERE customer_id = 1")[0]["n"]
     masked_ok = all(
         re.fullmatch(r"\d{3}\*{4}\d{4}", row["masked_phone"])
@@ -1859,7 +1923,7 @@ def run_cases(rec: Recorder, app, *, seed_password: str, db_logs: list[str]) -> 
 
 
 def write_outputs(rec: Recorder, *, run_id: str, started_at: str, finished_at: str,
-                  db_logs: list[str], postgres_version: str) -> None:
+                  db_logs: list[str], mysql_version: str) -> None:
     out = rec.output_dir
     logs_dir = out / "logs"
     logs_dir.mkdir(parents=True, exist_ok=True)
@@ -1875,7 +1939,7 @@ def write_outputs(rec: Recorder, *, run_id: str, started_at: str, finished_at: s
         "database": rec.db_name,
         "python": platform.python_version(),
         "platform": platform.platform(),
-        "postgres": postgres_version.split(" on ")[0],
+        "mysql": f"MySQL {mysql_version}",
         "generated_by": "scripts/run_c_app_tests.py",
         "total": len(case_dicts),
         "passed": passed,
@@ -1896,11 +1960,11 @@ def write_outputs(rec: Recorder, *, run_id: str, started_at: str, finished_at: s
         "# C（杨）应用端测试记录与证据对照",
         "",
         "> 本文件由 `scripts/run_c_app_tests.py` 自动生成：在全新测试库 "
-        f"`{rec.db_name}` 上重建种子与对象后，通过 Flask 应用真实路由 + 真实 PostgreSQL 执行。",
+        f"`{rec.db_name}` 上重建种子与对象后，通过 Flask 应用真实路由 + 真实 MySQL 8.0 执行。",
         f"> 运行编号：`{run_id}`；测试时间：{started_at} 至 {finished_at}（Asia/Shanghai）；"
         f"测试人：{TESTER}。",
-        f"> 环境：Python {summary['python']}；{summary['postgres']}；每次运行独立建库，"
-        "结束后恢复仓库内 `sql/20_seed.sql`，不修改开发库。",
+        f"> 环境：Python {summary['python']}；{summary['mysql']}；每次运行独立建库，"
+        "结束后恢复仓库内 `sql/20_seed.sql`，测试结束后恢复原开发库账号授权，不修改开发库数据。",
         "> 脱敏：证据日志中的口令、CSRF 令牌、正确取件码以 `***` 或占位文本替代；"
         "不含会话 Cookie、密钥与真实个人信息；测试手机号与姓名为虚构数据。",
         "",
@@ -1953,8 +2017,8 @@ def write_outputs(rec: Recorder, *, run_id: str, started_at: str, finished_at: s
         "| `screenshots/F-04_用户本人包裹页.png` | 用户本人包裹列表与取件码 | F-04 |",
         "| `screenshots/F-04_用户包裹详情.png` | 用户本人包裹详情时间线 | F-04 |",
         "",
-        "> 截图为真实浏览器（Headless Chrome）访问本应用页面所得的界面证据，与自动用例互补："
-        "自动用例验证接口/数据库契约，截图验证页面呈现与角色可见性。",
+        "> 截图为真实浏览器（Headless Chrome）访问本应用页面所得的界面证据，采集于界面代码未变更的"
+        "前期联调阶段；迁移到 MySQL 8 后界面与路由代码未改，接口与数据库契约以本次 MySQL 自动用例为准。",
         "",
         "## 3. S1—S7 对照（供 A 归档与 `05_STRIDE_威胁建模.md` 第 3.4 节）",
         "",
@@ -1975,9 +2039,11 @@ def write_outputs(rec: Recorder, *, run_id: str, started_at: str, finished_at: s
         "2. **取件失败计数独立于登录失败**：C-T-03、C-S4 在产生取件核验失败后核对 `account.failed_attempts`、"
         "`locked_until` 与 `login_attempt` 行数均未变化；连续失败计数仅取同一包裹的 "
         "`PICKUP_VERIFY_FAIL/FAILED` 审计日志。",
-        "3. **应用最小权限账号**：应用使用 `parcel_app`（成员 app_customer/app_staff/report_reader/app_admin）"
-        "经 `SET LOCAL ROLE` 切权；`app_admin` 由 `scripts/setup_app_roles.py` 按管理员维护需要补充，"
-        "未改动 B 的 `sql/00—60`。",
+        "3. **应用最小权限账号**：MySQL 8 无原生行级安全，应用按请求角色分别使用 "
+        "`app_customer`/`app_staff`/`report_reader` 账号连接，`app_admin` 由 "
+        "`scripts/setup_app_roles.py` 按管理员维护需要补充（`sql/60_security.sql` 仅创建前三个账号"
+        "并硬编码开发库授权）；本人包裹通过视图内 `@current_customer_id` 会话变量过滤 + 后端归属校验"
+        "双重控制；未改动 B 的 `sql/00—60` 逻辑脚本。",
         "4. **种子数据**：每次运行用本机 `.env` 密钥经 `scripts/generate_seed.py` 重新生成 `sql/20_seed.sql`，"
         "再按 `scripts/run_b.py` 顺序部署，结束后恢复仓库内种子文件。",
         "",
@@ -2019,11 +2085,14 @@ def main() -> int:
         session_cookie_secure=False,
     )
     app = create_app(settings=settings)
-    admin_conn = psycopg.connect(test_admin_dsn, autocommit=True, row_factory=dict_row)
-    postgres_version = admin_conn.execute("SELECT version() AS v").fetchone()["v"]
+    admin_conn = db_connect(test_admin_dsn, autocommit=True, cursorclass=DictCursor)
+    with admin_conn.cursor() as cur:
+        cur.execute("SELECT VERSION() AS v")
+        mysql_version = cur.fetchone()["v"]
     rec = Recorder(
         run_id=run_id, db_name=args.db_name, admin_conn=admin_conn,
-        query_dsn=test_admin_dsn, aes_key=aes_key, output_dir=Path(args.output_dir),
+        query_dsn=test_admin_dsn, app_dsn=test_app_dsn, aes_key=aes_key,
+        output_dir=Path(args.output_dir),
     )
     rec.meta = {"started_at": started_at, "db_logs": db_logs}
     try:
@@ -2032,9 +2101,21 @@ def main() -> int:
               f"student={state.get('student_username')}")
     finally:
         admin_conn.close()
+        # sql/60_security.sql 会全局回收应用账号权限：测试结束后重新按原开发库授权。
+        original_db = parse_url(admin_dsn)["database"]
+        if original_db != args.db_name:
+            restore = subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "setup_app_roles.py")],
+                cwd=str(ROOT), env=os.environ.copy(), capture_output=True, text=True,
+                encoding="utf-8", errors="replace",
+            )
+            restore_out = ((restore.stdout or "") + (restore.stderr or "")).strip()
+            db_logs.append(f"$ python scripts/setup_app_roles.py (restore {original_db})\n"
+                           f"{restore_out}")
+            print(f"[db] restore dev grants exit={restore.returncode}")
     finished_at = now_iso()
     write_outputs(rec, run_id=run_id, started_at=started_at, finished_at=finished_at,
-                  db_logs=db_logs, postgres_version=postgres_version)
+                  db_logs=db_logs, mysql_version=mysql_version)
     failed = [case.case_id for case in rec.cases if case.conclusion != "通过"]
     for case in rec.cases:
         passed_n = sum(1 for a in case.assertions if a["passed"])

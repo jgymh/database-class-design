@@ -1,11 +1,11 @@
 {
-  "run_id": "20261216-163657",
+  "run_id": "20261216-172011",
   "database": "campus_parcel_c_apptest",
   "case_id": "T-03",
   "title": "核验失败与审计留痕的一致性",
   "conclusion": "通过",
-  "started_at": "2026-12-16T16:37:04+08:00",
-  "finished_at": "2026-12-16T16:37:04+08:00",
+  "started_at": "2026-12-16T17:20:17+08:00",
+  "finished_at": "2026-12-16T17:20:17+08:00",
   "input": "记录失败前包裹/取件记录/事件/货位/登录失败计数快照；工作人员对无异常待取包裹提交错误 6 位取件码（与正确码不同）；请求返回 422 后再查询数据库。",
   "expected": "错误取件码返回 422（剩余 4 次）；PICKUP_VERIFY_FAIL 审计日志已提交 1 条；包裹仍 WAITING、无取件记录、事件数不变、货位仍占用；登录失败计数与 login_attempt 不受影响。",
   "actual": "HTTP 422，remaining_attempts=4，message=取件码不正确，还可尝试 4 次；失败审计 1 条 PICKUP_VERIFY_FAIL/FAILED，无 PICKUP 审计：true；业务状态未变：WAITING、无取件记录、事件数不变：true；取件核验失败不影响账号登录失败计数：{\"failed_attempts\": 0, \"locked_until\": null}",
@@ -27,7 +27,7 @@
     {
       "name": "提交错误取件码核验",
       "client": "工作人员",
-      "at": "2026-12-16T16:37:04+08:00",
+      "at": "2026-12-16T17:20:17+08:00",
       "request": {
         "method": "POST",
         "path": "/api/parcels/22/pickup",

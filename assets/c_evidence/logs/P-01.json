@@ -1,11 +1,11 @@
 {
-  "run_id": "20261216-163657",
+  "run_id": "20261216-172011",
   "database": "campus_parcel_c_apptest",
   "case_id": "P-01",
   "title": "用户甲读取用户乙的包裹",
   "conclusion": "通过",
-  "started_at": "2026-12-16T16:37:04+08:00",
-  "finished_at": "2026-12-16T16:37:04+08:00",
+  "started_at": "2026-12-16T17:20:17+08:00",
+  "finished_at": "2026-12-16T17:20:17+08:00",
   "input": "用户 test_customer_01（customer_id=1）调用 GET /api/me/parcels/<用户乙的待取包裹编号>，并查询不存在的包裹编号 999999。",
   "expected": "访问他人包裹返回 403 且响应不包含用户乙的任何包裹数据；写入 PERMISSION_DENIED 越权审计；不存在的包裹返回 404。",
   "actual": "HTTP 403，message=无权访问该包裹，data=null；响应不含用户乙的运单号/姓名/取件码：true；写入 PERMISSION_DENIED 越权审计：true",
@@ -16,7 +16,7 @@
     {
       "name": "客户甲请求客户乙的包裹详情",
       "client": "客户甲",
-      "at": "2026-12-16T16:37:04+08:00",
+      "at": "2026-12-16T17:20:17+08:00",
       "request": {
         "method": "GET",
         "path": "/api/me/parcels/70",
@@ -39,7 +39,7 @@
       ],
       "result": [
         {
-          "log_id": 106,
+          "log_id": 53,
           "action": "PERMISSION_DENIED",
           "result": "DENIED",
           "actor_account_id": 1,
@@ -52,7 +52,7 @@
     {
       "name": "客户请求不存在的包裹",
       "client": "客户甲",
-      "at": "2026-12-16T16:37:04+08:00",
+      "at": "2026-12-16T17:20:17+08:00",
       "request": {
         "method": "GET",
         "path": "/api/me/parcels/999999",

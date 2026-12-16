@@ -1,14 +1,14 @@
 {
-  "run_id": "20261216-163657",
+  "run_id": "20261216-172011",
   "database": "campus_parcel_c_apptest",
   "case_id": "F-03",
   "title": "包裹入库并分配货位",
   "conclusion": "通过",
-  "started_at": "2026-12-16T16:37:02+08:00",
-  "finished_at": "2026-12-16T16:37:02+08:00",
-  "input": "工作人员 GET /api/reference/options 选取区域 3 的空闲启用货位，再 POST /api/parcels 入库 （company_id=1, customer_id=1, tracking_no=C-APP-1216163701）；核对返回的取件码与库中 AES-GCM 密文、HMAC 摘要；再以相同 (company_id, tracking_no) 重复入库，并向已占用货位入库。",
+  "started_at": "2026-12-16T17:20:16+08:00",
+  "finished_at": "2026-12-16T17:20:16+08:00",
+  "input": "工作人员 GET /api/reference/options 选取区域 3 的空闲启用货位，再 POST /api/parcels 入库 （company_id=1, customer_id=1, tracking_no=C-APP-1216172015）；核对返回的取件码与库中 AES-GCM 密文、HMAC 摘要；再以相同 (company_id, tracking_no) 重复入库，并向已占用货位入库。",
   "expected": "入库成功并返回 6 位取件码（仅本次明文），状态 WAITING；密文解密与 HMAC 核验一致，生成 INBOUND 事件；货位占用；重复运单与重复货位均被 409 拒绝。",
-  "actual": "选定货位 06；HTTP 200，parcel_id=161，status=WAITING；取件码为 6 位数字（证据日志已脱敏）；parcel 表仅保存取件码密文与摘要列：[\"pickup_code_enc\", \"pickup_code_hash\"]；包裹状态 WAITING 且写入 INBOUND 事件：{\"status\": \"WAITING\", \"area_id\": 3, \"slot_no\": \"06\", \"inbound_events\": 1}；新入库占用的货位在选项中标记为已占用：true；重复运单被拒绝 409：409；已占用货位再次入库被拒绝 409：409",
+  "actual": "选定货位 06；HTTP 200，parcel_id=161，status=WAITING；取件码为 6 位数字（证据日志已脱敏）；parcel 表仅保存取件码密文、摘要与条件唯一键生成列（无明文列）：[\"pickup_code_enc\", \"pickup_code_hash\", \"waiting_pickup_code_key\"]；包裹状态 WAITING 且写入 INBOUND 事件：{\"status\": \"WAITING\", \"area_id\": 3, \"slot_no\": \"06\", \"inbound_events\": 1}；新入库占用的货位在选项中标记为已占用：true；重复运单被拒绝 409：409；已占用货位再次入库被拒绝 409：409",
   "checks_total": 16,
   "checks_passed": 16,
   "evidence_log": "logs/F-03.json",
@@ -16,7 +16,7 @@
     {
       "name": "工作人员读取下拉选项 /api/reference/options",
       "client": "工作人员",
-      "at": "2026-12-16T16:37:02+08:00",
+      "at": "2026-12-16T17:20:16+08:00",
       "request": {
         "method": "GET",
         "path": "/api/reference/options",
@@ -924,13 +924,13 @@
     {
       "name": "入库包裹并分配货位",
       "client": "工作人员",
-      "at": "2026-12-16T16:37:02+08:00",
+      "at": "2026-12-16T17:20:16+08:00",
       "request": {
         "method": "POST",
         "path": "/api/parcels",
         "body": {
           "company_id": 1,
-          "tracking_no": "C-APP-1216163701",
+          "tracking_no": "C-APP-1216172015",
           "customer_id": 1,
           "area_id": 3,
           "slot_no": "06"
@@ -943,7 +943,7 @@
           "data": {
             "area_id": 3,
             "area_name": "C区",
-            "arrived_at": "2026-12-16T08:37:02+00:00",
+            "arrived_at": "2026-12-16T17:20:16+08:00",
             "company_id": 1,
             "company_name": "测试快递公司1",
             "customer_id": 1,
@@ -952,7 +952,7 @@
             "pickup_code": "<取件码，已脱敏>",
             "slot_no": "06",
             "status": "WAITING",
-            "tracking_no": "C-APP-1216163701"
+            "tracking_no": "C-APP-1216172015"
           },
           "message": "入库成功"
         }
@@ -960,7 +960,7 @@
     },
     {
       "name": "核对取件码相关列（仅密文与摘要，无明文列）",
-      "sql": "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'parcel' AND column_name LIKE '%pickup_code%' ORDER BY column_name",
+      "sql": "SELECT column_name AS column_name FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'parcel' AND column_name LIKE '%pickup_code%' ORDER BY column_name",
       "params": [],
       "result": [
         {
@@ -968,6 +968,9 @@
         },
         {
           "column_name": "pickup_code_hash"
+        },
+        {
+          "column_name": "waiting_pickup_code_key"
         }
       ]
     },
@@ -989,7 +992,7 @@
     {
       "name": "入库后重新读取货位占用选项",
       "client": "工作人员",
-      "at": "2026-12-16T16:37:02+08:00",
+      "at": "2026-12-16T17:20:16+08:00",
       "request": {
         "method": "GET",
         "path": "/api/reference/options",
@@ -1897,13 +1900,13 @@
     {
       "name": "相同 (company_id, tracking_no) 重复入库",
       "client": "工作人员",
-      "at": "2026-12-16T16:37:02+08:00",
+      "at": "2026-12-16T17:20:16+08:00",
       "request": {
         "method": "POST",
         "path": "/api/parcels",
         "body": {
           "company_id": 1,
-          "tracking_no": "C-APP-1216163701",
+          "tracking_no": "C-APP-1216172015",
           "customer_id": 1,
           "area_id": 3,
           "slot_no": "07"
@@ -1921,13 +1924,13 @@
     {
       "name": "向已占用货位再次入库",
       "client": "工作人员",
-      "at": "2026-12-16T16:37:02+08:00",
+      "at": "2026-12-16T17:20:16+08:00",
       "request": {
         "method": "POST",
         "path": "/api/parcels",
         "body": {
           "company_id": 1,
-          "tracking_no": "C-APP2-1216163701",
+          "tracking_no": "C-APP2-1216172015",
           "customer_id": 1,
           "area_id": 3,
           "slot_no": "06"
@@ -1946,8 +1949,8 @@
       "name": "核对重复入库未产生新包裹",
       "sql": "SELECT COUNT(*) AS n FROM parcel WHERE tracking_no IN (%s, %s)",
       "params": [
-        "C-APP-1216163701",
-        "C-APP2-1216163701"
+        "C-APP-1216172015",
+        "C-APP2-1216172015"
       ],
       "result": [
         {
@@ -2000,14 +2003,16 @@
       "passed": true
     },
     {
-      "name": "parcel 表仅保存取件码密文与摘要列",
+      "name": "parcel 表仅保存取件码密文、摘要与条件唯一键生成列（无明文列）",
       "expected": [
         "pickup_code_enc",
-        "pickup_code_hash"
+        "pickup_code_hash",
+        "waiting_pickup_code_key"
       ],
       "actual": [
         "pickup_code_enc",
-        "pickup_code_hash"
+        "pickup_code_hash",
+        "waiting_pickup_code_key"
       ],
       "passed": true
     },

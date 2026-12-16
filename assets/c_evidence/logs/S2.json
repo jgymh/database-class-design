@@ -1,11 +1,11 @@
 {
-  "run_id": "20261216-163657",
+  "run_id": "20261216-172011",
   "database": "campus_parcel_c_apptest",
   "case_id": "S2",
   "title": "篡改 URL 中的包裹编号读取他人数据",
   "conclusion": "通过",
-  "started_at": "2026-12-16T16:37:04+08:00",
-  "finished_at": "2026-12-16T16:37:04+08:00",
+  "started_at": "2026-12-16T17:20:18+08:00",
+  "finished_at": "2026-12-16T17:20:18+08:00",
   "input": "用户 test_customer_01 将自己的包裹详情 URL /api/me/parcels/<本人编号> 改为 /api/me/parcels/<他人编号>；同时请求本人包裹作为对照，并核对越权审计日志。",
   "expected": "篡改后返回 403 且不返回他人数据（无运单号/姓名/取件码），写入 PERMISSION_DENIED 越权审计；本人包裹仍可正常读取。",
   "actual": "HTTP 403，message=无权访问该包裹，响应仅含错误体；越权访问写入 PERMISSION_DENIED 审计：true",
@@ -16,7 +16,7 @@
     {
       "name": "对照：客户甲读取本人包裹",
       "client": "客户甲",
-      "at": "2026-12-16T16:37:04+08:00",
+      "at": "2026-12-16T17:20:18+08:00",
       "request": {
         "method": "GET",
         "path": "/api/me/parcels/1",
@@ -28,7 +28,7 @@
           "code": 0,
           "data": {
             "area_id": 1,
-            "arrived_at": "2026-12-14T07:37:00+00:00",
+            "arrived_at": "2026-12-14T16:20:14+08:00",
             "company_name": "测试快递公司1",
             "customer_name": "测试用户01",
             "events": [
@@ -36,14 +36,14 @@
                 "after_status": "WAITING",
                 "before_status": null,
                 "event_type": "INBOUND",
-                "occurred_at": "2026-12-14T07:37:00+00:00",
+                "occurred_at": "2026-12-14T16:20:14+08:00",
                 "remark": "虚构入库事件"
               },
               {
                 "after_status": "WAITING",
                 "before_status": "WAITING",
                 "event_type": "EXCEPTION_OPEN",
-                "occurred_at": "2026-12-15T07:37:00+00:00",
+                "occurred_at": "2026-12-15T16:20:14+08:00",
                 "remark": "虚构异常登记事件"
               }
             ],
@@ -52,7 +52,7 @@
                 "description": "虚构异常场景",
                 "exception_id": 1,
                 "exception_type": "DAMAGED",
-                "reported_at": "2026-12-15T07:37:00+00:00",
+                "reported_at": "2026-12-15T16:20:14+08:00",
                 "resolution": null,
                 "resolved_at": null,
                 "status": "OPEN"
@@ -75,7 +75,7 @@
     {
       "name": "篡改 URL 为客户乙的包裹编号",
       "client": "客户甲",
-      "at": "2026-12-16T16:37:04+08:00",
+      "at": "2026-12-16T17:20:18+08:00",
       "request": {
         "method": "GET",
         "path": "/api/me/parcels/13",
@@ -98,7 +98,7 @@
       ],
       "result": [
         {
-          "log_id": 122,
+          "log_id": 61,
           "action": "PERMISSION_DENIED",
           "result": "DENIED",
           "actor_account_id": 1,

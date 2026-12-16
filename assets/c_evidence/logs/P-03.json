@@ -1,12 +1,12 @@
 {
-  "run_id": "20261216-163657",
+  "run_id": "20261216-172011",
   "database": "campus_parcel_c_apptest",
   "case_id": "P-03",
   "title": "工作人员调用仅管理员接口",
   "conclusion": "通过",
-  "started_at": "2026-12-16T16:37:04+08:00",
-  "finished_at": "2026-12-16T16:37:04+08:00",
-  "input": "工作人员 test_employee_01 携带有效会话与 CSRF 令牌调用 GET /api/admin/customers 与 POST /api/admin/courier_companies（company_name=c_staff_1216163701）。",
+  "started_at": "2026-12-16T17:20:17+08:00",
+  "finished_at": "2026-12-16T17:20:17+08:00",
+  "input": "工作人员 test_employee_01 携带有效会话与 CSRF 令牌调用 GET /api/admin/customers 与 POST /api/admin/courier_companies（company_name=c_staff_1216172015）。",
   "expected": "请求均被 403 拒绝，写入 PERMISSION_DENIED 审计，快递公司未创建。",
   "actual": "GET /api/admin/customers → HTTP 403，message=无权执行该操作；工作人员调用管理员写接口被拒绝 403：403；管理员写接口未生效：0；两次越权均写入 PERMISSION_DENIED 审计：true",
   "checks_total": 4,
@@ -16,7 +16,7 @@
     {
       "name": "工作人员查询管理员用户列表",
       "client": "工作人员",
-      "at": "2026-12-16T16:37:04+08:00",
+      "at": "2026-12-16T17:20:17+08:00",
       "request": {
         "method": "GET",
         "path": "/api/admin/customers",
@@ -34,12 +34,12 @@
     {
       "name": "工作人员调用管理员新增快递公司",
       "client": "工作人员",
-      "at": "2026-12-16T16:37:04+08:00",
+      "at": "2026-12-16T17:20:17+08:00",
       "request": {
         "method": "POST",
         "path": "/api/admin/courier_companies",
         "body": {
-          "company_name": "c_staff_1216163701",
+          "company_name": "c_staff_1216172015",
           "contact_phone": "010-00000002"
         }
       },
@@ -56,7 +56,7 @@
       "name": "核对快递公司未创建",
       "sql": "SELECT COUNT(*) AS n FROM courier_company WHERE company_name = %s",
       "params": [
-        "c_staff_1216163701"
+        "c_staff_1216172015"
       ],
       "result": [
         {
@@ -72,7 +72,7 @@
       ],
       "result": [
         {
-          "log_id": 112,
+          "log_id": 56,
           "action": "PERMISSION_DENIED",
           "result": "DENIED",
           "actor_account_id": 41,
@@ -80,7 +80,7 @@
           "detail": "角色 STAFF 访问 POST /api/admin/courier_companies 被拒绝"
         },
         {
-          "log_id": 110,
+          "log_id": 55,
           "action": "PERMISSION_DENIED",
           "result": "DENIED",
           "actor_account_id": 41,
@@ -88,7 +88,7 @@
           "detail": "角色 STAFF 访问 GET /api/admin/customers 被拒绝"
         },
         {
-          "log_id": 16,
+          "log_id": 8,
           "action": "PERMISSION_DENIED",
           "result": "DENIED",
           "actor_account_id": 41,
@@ -96,7 +96,7 @@
           "detail": "虚构安全事件，不代表实际攻击测试"
         },
         {
-          "log_id": 14,
+          "log_id": 7,
           "action": "PERMISSION_DENIED",
           "result": "DENIED",
           "actor_account_id": 41,

@@ -1,11 +1,11 @@
 {
-  "run_id": "20261216-163657",
+  "run_id": "20261216-172011",
   "database": "campus_parcel_c_apptest",
   "case_id": "S4",
   "title": "连续 5 次输入错误取件码锁定 10 分钟",
   "conclusion": "通过",
-  "started_at": "2026-12-16T16:37:04+08:00",
-  "finished_at": "2026-12-16T16:37:05+08:00",
+  "started_at": "2026-12-16T17:20:18+08:00",
+  "finished_at": "2026-12-16T17:20:18+08:00",
   "input": "工作人员对无异常待取包裹连续 5 次 POST /api/parcels/<id>/pickup 提交错误取件码（与正确码不同），第 6 次提交正确取件码；核对响应、PICKUP_VERIFY_FAIL 日志、错误计数与包裹状态。",
   "expected": "前 4 次返回 422（剩余 4/3/2/1 次），第 5 次返回 422 且 remaining_attempts=0、locked_minutes=10；第 6 次即使取件码正确也返回 423 锁定提示；security_audit_log 恰有 5 条 PICKUP_VERIFY_FAIL/FAILED，包裹仍 WAITING 且无取件记录，失败计数独立于登录失败。",
   "actual": "响应序列 remaining_attempts=[4, 3, 2, 1]；第 5 次：HTTP 422，remaining=0，locked_minutes=10；HTTP 423，retry_after_minutes=10，message=该包裹取件核验已锁定，请约 10 分钟后再试；日志 5 条，连续次数 [1, 2, 3, 4, 5]；取件核验锁定不影响工作人员的账号登录失败计数：{\"failed_attempts\": 0, \"locked_until\": null}",
@@ -16,7 +16,7 @@
     {
       "name": "第 1 次提交错误取件码",
       "client": "工作人员",
-      "at": "2026-12-16T16:37:04+08:00",
+      "at": "2026-12-16T17:20:18+08:00",
       "request": {
         "method": "POST",
         "path": "/api/parcels/23/pickup",
@@ -38,7 +38,7 @@
     {
       "name": "第 2 次提交错误取件码",
       "client": "工作人员",
-      "at": "2026-12-16T16:37:04+08:00",
+      "at": "2026-12-16T17:20:18+08:00",
       "request": {
         "method": "POST",
         "path": "/api/parcels/23/pickup",
@@ -60,7 +60,7 @@
     {
       "name": "第 3 次提交错误取件码",
       "client": "工作人员",
-      "at": "2026-12-16T16:37:04+08:00",
+      "at": "2026-12-16T17:20:18+08:00",
       "request": {
         "method": "POST",
         "path": "/api/parcels/23/pickup",
@@ -82,7 +82,7 @@
     {
       "name": "第 4 次提交错误取件码",
       "client": "工作人员",
-      "at": "2026-12-16T16:37:04+08:00",
+      "at": "2026-12-16T17:20:18+08:00",
       "request": {
         "method": "POST",
         "path": "/api/parcels/23/pickup",
@@ -104,7 +104,7 @@
     {
       "name": "第 5 次提交错误取件码",
       "client": "工作人员",
-      "at": "2026-12-16T16:37:05+08:00",
+      "at": "2026-12-16T17:20:18+08:00",
       "request": {
         "method": "POST",
         "path": "/api/parcels/23/pickup",
@@ -127,7 +127,7 @@
     {
       "name": "第 6 次提交正确取件码（锁定期内）",
       "client": "工作人员",
-      "at": "2026-12-16T16:37:05+08:00",
+      "at": "2026-12-16T17:20:18+08:00",
       "request": {
         "method": "POST",
         "path": "/api/parcels/23/pickup",
@@ -140,7 +140,7 @@
         "body": {
           "code": 423,
           "data": {
-            "locked_until": "2026-12-16T08:47:05+00:00",
+            "locked_until": "2026-12-16T17:30:18+08:00",
             "remaining_attempts": 0,
             "retry_after_minutes": 10
           },
@@ -156,34 +156,34 @@
       ],
       "result": [
         {
-          "log_id": 128,
+          "log_id": 64,
           "actor_account_id": 41,
           "detail": "取件码核验失败（连续第 1 次）",
-          "occurred_at": "2026-12-16T08:37:04.840278+00:00"
+          "occurred_at": "2026-12-16T17:20:18.405657"
         },
         {
-          "log_id": 130,
+          "log_id": 65,
           "actor_account_id": 41,
           "detail": "取件码核验失败（连续第 2 次）",
-          "occurred_at": "2026-12-16T08:37:04.866672+00:00"
+          "occurred_at": "2026-12-16T17:20:18.451955"
         },
         {
-          "log_id": 132,
+          "log_id": 66,
           "actor_account_id": 41,
           "detail": "取件码核验失败（连续第 3 次）",
-          "occurred_at": "2026-12-16T08:37:04.894945+00:00"
+          "occurred_at": "2026-12-16T17:20:18.482810"
         },
         {
-          "log_id": 134,
+          "log_id": 67,
           "actor_account_id": 41,
           "detail": "取件码核验失败（连续第 4 次）",
-          "occurred_at": "2026-12-16T08:37:04.946899+00:00"
+          "occurred_at": "2026-12-16T17:20:18.489340"
         },
         {
-          "log_id": 136,
+          "log_id": 68,
           "actor_account_id": 41,
           "detail": "取件码核验失败（连续第 5 次）",
-          "occurred_at": "2026-12-16T08:37:05.011200+00:00"
+          "occurred_at": "2026-12-16T17:20:18.530846"
         }
       ]
     },

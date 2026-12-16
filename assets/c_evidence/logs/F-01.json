@@ -1,11 +1,11 @@
 {
-  "run_id": "20261216-163657",
+  "run_id": "20261216-172011",
   "database": "campus_parcel_c_apptest",
   "case_id": "F-01",
   "title": "三类角色登录进入对应页面",
   "conclusion": "通过",
-  "started_at": "2026-12-16T16:37:01+08:00",
-  "finished_at": "2026-12-16T16:37:01+08:00",
+  "started_at": "2026-12-16T17:20:15+08:00",
+  "finished_at": "2026-12-16T17:20:15+08:00",
   "input": "管理员 test_employee_04、工作人员 test_employee_01、用户 test_customer_01 分别调用 POST /api/auth/login 与 /api/auth/me；访问页面入口 /、/staff.html、/customer.html；客户访问 /api/me/parcels 与工作人员接口 /api/parcels；客户退出后再次调用 /api/auth/me。",
   "expected": "三种角色均登录成功并返回各自角色与页面身份；管理员/工作人员可用工作人员接口，用户仅可用本人包裹接口（访问工作人员接口返回 403）；退出后会话失效返回 401。",
   "actual": "页面入口 / 返回 200 且为 text/html：true；页面入口 /staff.html 返回 200：true；页面入口 /customer.html 返回 200：true；三类角色登录结果：[\"ADMIN\", \"STAFF\", \"CUSTOMER\"]；客户访问工作人员接口被拒 403：403；客户可访问 /api/me/parcels：200；退出后会话失效返回 401：401；退出写入 LOGOUT 审计：true",
@@ -16,7 +16,7 @@
     {
       "name": "打开登录页入口 /",
       "client": "未登录访客",
-      "at": "2026-12-16T16:37:01+08:00",
+      "at": "2026-12-16T17:20:15+08:00",
       "request": {
         "method": "GET",
         "path": "/",
@@ -31,7 +31,7 @@
     {
       "name": "打开工作人员页面入口 /staff.html",
       "client": "未登录访客",
-      "at": "2026-12-16T16:37:01+08:00",
+      "at": "2026-12-16T17:20:15+08:00",
       "request": {
         "method": "GET",
         "path": "/staff.html",
@@ -46,7 +46,7 @@
     {
       "name": "打开用户页面入口 /customer.html",
       "client": "未登录访客",
-      "at": "2026-12-16T16:37:01+08:00",
+      "at": "2026-12-16T17:20:15+08:00",
       "request": {
         "method": "GET",
         "path": "/customer.html",
@@ -61,7 +61,7 @@
     {
       "name": "管理员 test_employee_04 登录",
       "client": "管理员",
-      "at": "2026-12-16T16:37:01+08:00",
+      "at": "2026-12-16T17:20:15+08:00",
       "request": {
         "method": "POST",
         "path": "/api/auth/login",
@@ -90,7 +90,7 @@
     {
       "name": "管理员 读取 /api/auth/me",
       "client": "管理员",
-      "at": "2026-12-16T16:37:01+08:00",
+      "at": "2026-12-16T17:20:15+08:00",
       "request": {
         "method": "GET",
         "path": "/api/auth/me",
@@ -117,7 +117,7 @@
     {
       "name": "工作人员 test_employee_01 登录",
       "client": "工作人员",
-      "at": "2026-12-16T16:37:01+08:00",
+      "at": "2026-12-16T17:20:15+08:00",
       "request": {
         "method": "POST",
         "path": "/api/auth/login",
@@ -146,7 +146,7 @@
     {
       "name": "工作人员 读取 /api/auth/me",
       "client": "工作人员",
-      "at": "2026-12-16T16:37:01+08:00",
+      "at": "2026-12-16T17:20:15+08:00",
       "request": {
         "method": "GET",
         "path": "/api/auth/me",
@@ -173,7 +173,7 @@
     {
       "name": "客户甲 test_customer_01 登录",
       "client": "客户甲",
-      "at": "2026-12-16T16:37:01+08:00",
+      "at": "2026-12-16T17:20:15+08:00",
       "request": {
         "method": "POST",
         "path": "/api/auth/login",
@@ -202,7 +202,7 @@
     {
       "name": "客户甲 读取 /api/auth/me",
       "client": "客户甲",
-      "at": "2026-12-16T16:37:01+08:00",
+      "at": "2026-12-16T17:20:15+08:00",
       "request": {
         "method": "GET",
         "path": "/api/auth/me",
@@ -229,7 +229,7 @@
     {
       "name": "工作人员查询包裹列表 /api/parcels",
       "client": "工作人员",
-      "at": "2026-12-16T16:37:01+08:00",
+      "at": "2026-12-16T17:20:15+08:00",
       "request": {
         "method": "GET",
         "path": "/api/parcels?limit=1",
@@ -245,7 +245,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-12-15T08:37:00+00:00",
+                "arrived_at": "2026-12-15T17:20:14+08:00",
                 "company_id": 3,
                 "company_name": "测试快递公司3",
                 "customer_id": 37,
@@ -268,7 +268,7 @@
     {
       "name": "客户访问工作人员接口 /api/parcels",
       "client": "客户甲",
-      "at": "2026-12-16T16:37:01+08:00",
+      "at": "2026-12-16T17:20:15+08:00",
       "request": {
         "method": "GET",
         "path": "/api/parcels",
@@ -286,7 +286,7 @@
     {
       "name": "客户访问本人包裹 /api/me/parcels",
       "client": "客户甲",
-      "at": "2026-12-16T16:37:01+08:00",
+      "at": "2026-12-16T17:20:15+08:00",
       "request": {
         "method": "GET",
         "path": "/api/me/parcels",
@@ -301,7 +301,7 @@
             "items": [
               {
                 "area_id": 1,
-                "arrived_at": "2026-12-15T00:37:00+00:00",
+                "arrived_at": "2026-12-15T09:20:14+08:00",
                 "company_name": "测试快递公司2",
                 "customer_name": "测试用户01",
                 "has_open_exception": false,
@@ -315,7 +315,7 @@
               },
               {
                 "area_id": 1,
-                "arrived_at": "2026-12-14T07:37:00+00:00",
+                "arrived_at": "2026-12-14T16:20:14+08:00",
                 "company_name": "测试快递公司1",
                 "customer_name": "测试用户01",
                 "has_open_exception": true,
@@ -329,7 +329,7 @@
               },
               {
                 "area_id": 1,
-                "arrived_at": "2026-12-13T23:37:00+00:00",
+                "arrived_at": "2026-12-14T08:20:14+08:00",
                 "company_name": "测试快递公司3",
                 "customer_name": "测试用户01",
                 "has_open_exception": false,
@@ -343,7 +343,7 @@
               },
               {
                 "area_id": 1,
-                "arrived_at": "2026-12-13T06:37:00+00:00",
+                "arrived_at": "2026-12-13T15:20:14+08:00",
                 "company_name": "测试快递公司2",
                 "customer_name": "测试用户01",
                 "has_open_exception": true,
@@ -357,7 +357,7 @@
               },
               {
                 "area_id": 1,
-                "arrived_at": "2026-12-12T22:37:00+00:00",
+                "arrived_at": "2026-12-13T07:20:14+08:00",
                 "company_name": "测试快递公司1",
                 "customer_name": "测试用户01",
                 "has_open_exception": false,
@@ -371,7 +371,7 @@
               },
               {
                 "area_id": 1,
-                "arrived_at": "2026-12-12T05:37:00+00:00",
+                "arrived_at": "2026-12-12T14:20:14+08:00",
                 "company_name": "测试快递公司3",
                 "customer_name": "测试用户01",
                 "has_open_exception": true,
@@ -385,7 +385,7 @@
               },
               {
                 "area_id": 1,
-                "arrived_at": "2026-12-11T21:37:00+00:00",
+                "arrived_at": "2026-12-12T06:20:14+08:00",
                 "company_name": "测试快递公司2",
                 "customer_name": "测试用户01",
                 "has_open_exception": false,
@@ -399,7 +399,7 @@
               },
               {
                 "area_id": 1,
-                "arrived_at": "2026-12-11T08:37:00+00:00",
+                "arrived_at": "2026-12-11T17:20:14+08:00",
                 "company_name": "测试快递公司3",
                 "customer_name": "测试用户01",
                 "has_open_exception": false,
@@ -413,7 +413,7 @@
               },
               {
                 "area_id": 1,
-                "arrived_at": "2026-12-11T04:37:00+00:00",
+                "arrived_at": "2026-12-11T13:20:14+08:00",
                 "company_name": "测试快递公司1",
                 "customer_name": "测试用户01",
                 "has_open_exception": true,
@@ -427,7 +427,7 @@
               },
               {
                 "area_id": 1,
-                "arrived_at": "2026-12-10T03:37:00+00:00",
+                "arrived_at": "2026-12-10T12:20:14+08:00",
                 "company_name": "测试快递公司2",
                 "customer_name": "测试用户01",
                 "has_open_exception": true,
@@ -441,7 +441,7 @@
               },
               {
                 "area_id": 1,
-                "arrived_at": "2026-12-09T02:37:00+00:00",
+                "arrived_at": "2026-12-09T11:20:14+08:00",
                 "company_name": "测试快递公司3",
                 "customer_name": "测试用户01",
                 "has_open_exception": true,
@@ -455,7 +455,7 @@
               },
               {
                 "area_id": 1,
-                "arrived_at": "2026-12-08T01:37:00+00:00",
+                "arrived_at": "2026-12-08T10:20:14+08:00",
                 "company_name": "测试快递公司1",
                 "customer_name": "测试用户01",
                 "has_open_exception": false,
@@ -480,7 +480,7 @@
     {
       "name": "额外客户端登录客户账号",
       "client": "退出验证客户端",
-      "at": "2026-12-16T16:37:01+08:00",
+      "at": "2026-12-16T17:20:15+08:00",
       "request": {
         "method": "POST",
         "path": "/api/auth/login",
@@ -509,7 +509,7 @@
     {
       "name": "客户退出登录",
       "client": "退出验证客户端",
-      "at": "2026-12-16T16:37:01+08:00",
+      "at": "2026-12-16T17:20:15+08:00",
       "request": {
         "method": "POST",
         "path": "/api/auth/logout",
@@ -529,7 +529,7 @@
     {
       "name": "退出后访问 /api/auth/me",
       "client": "退出验证客户端",
-      "at": "2026-12-16T16:37:01+08:00",
+      "at": "2026-12-16T17:20:15+08:00",
       "request": {
         "method": "GET",
         "path": "/api/auth/me",
