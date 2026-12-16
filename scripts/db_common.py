@@ -1,9 +1,12 @@
-"""B 部分脚本共用的环境读取与数据库连接。"""
+"""B/C 部分脚本共用的环境读取与 MySQL 8 连接。"""
+
+from __future__ import annotations
 
 import os
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
-import psycopg
+import pymysql
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -19,10 +22,48 @@ def load_env() -> None:
                 os.environ.setdefault(key.strip(), value.strip())
 
 
-def connect(*, autocommit: bool = False) -> psycopg.Connection:
-    """读取本地连接配置并建立 MySQL 8 连接。"""
+def parse_url(url: str) -> dict:
+    """解析 mysql://user:password@host:port/database 连接串。"""
+    parsed = urlparse(url)
+    if parsed.scheme not in ("mysql", "mysql+pymysql"):
+        raise RuntimeError("数据库连接须为 mysql://user:password@host:port/database")
+    database = parsed.path.lstrip("/")
+    if not parsed.hostname or not database:
+        raise RuntimeError("数据库连接缺少主机或库名")
+    return {
+        "host": parsed.hostname,
+        "port": parsed.port or 3306,
+        "user": unquote(parsed.username or "root"),
+        "password": unquote(parsed.password or ""),
+        "database": database,
+    }
+
+
+def connect(
+    url: str | None = None,
+    *,
+    autocommit: bool = False,
+    database: str | None = None,
+    cursorclass=pymysql.cursors.Cursor,
+) -> pymysql.connections.Connection:
+    """按 MySQL 连接串建立连接；默认读取 B_DATABASE_URL 或 DATABASE_URL。"""
     load_env()
-    dsn = os.environ.get("B_DATABASE_URL", os.environ.get("DATABASE_URL"))
+    dsn = url or os.environ.get("B_DATABASE_URL", os.environ.get("DATABASE_URL"))
     if not dsn:
         raise RuntimeError("请在本地 .env 设置 B_DATABASE_URL 或 DATABASE_URL")
-    return psycopg.connect(dsn, autocommit=autocommit)
+    cfg = parse_url(dsn)
+    conn = pymysql.connect(
+        host=cfg["host"],
+        port=cfg["port"],
+        user=cfg["user"],
+        password=cfg["password"],
+        database=database if database is not None else cfg["database"],
+        charset="utf8mb4",
+        autocommit=autocommit,
+        cursorclass=cursorclass,
+    )
+    cursor = conn.cursor()
+    cursor.execute("SET SESSION time_zone = '+08:00'")
+    cursor.execute("SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED")
+    cursor.close()
+    return conn

@@ -1,0 +1,97 @@
+{
+  "run_id": "20261216-172011",
+  "database": "campus_parcel_c_apptest",
+  "case_id": "P-01",
+  "title": "用户甲读取用户乙的包裹",
+  "conclusion": "通过",
+  "started_at": "2026-12-16T17:20:17+08:00",
+  "finished_at": "2026-12-16T17:20:17+08:00",
+  "input": "用户 test_customer_01（customer_id=1）调用 GET /api/me/parcels/<用户乙的待取包裹编号>，并查询不存在的包裹编号 999999。",
+  "expected": "访问他人包裹返回 403 且响应不包含用户乙的任何包裹数据；写入 PERMISSION_DENIED 越权审计；不存在的包裹返回 404。",
+  "actual": "HTTP 403，message=无权访问该包裹，data=null；响应不含用户乙的运单号/姓名/取件码：true；写入 PERMISSION_DENIED 越权审计：true",
+  "checks_total": 4,
+  "checks_passed": 4,
+  "evidence_log": "logs/P-01.json",
+  "steps": [
+    {
+      "name": "客户甲请求客户乙的包裹详情",
+      "client": "客户甲",
+      "at": "2026-12-16T17:20:17+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/me/parcels/70",
+        "body": null
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "code": 403,
+          "data": null,
+          "message": "无权访问该包裹"
+        }
+      }
+    },
+    {
+      "name": "核对越权审计日志 PERMISSION_DENIED",
+      "sql": "SELECT log_id, action, result, actor_account_id, target_type, target_id, detail FROM security_audit_log WHERE action = 'PERMISSION_DENIED' AND actor_account_id = 1 AND target_type = 'PARCEL' AND target_id = %s ORDER BY log_id DESC LIMIT 1",
+      "params": [
+        70
+      ],
+      "result": [
+        {
+          "log_id": 53,
+          "action": "PERMISSION_DENIED",
+          "result": "DENIED",
+          "actor_account_id": 1,
+          "target_type": "PARCEL",
+          "target_id": 70,
+          "detail": "客户尝试访问他人包裹（自有 customer_id=1）"
+        }
+      ]
+    },
+    {
+      "name": "客户请求不存在的包裹",
+      "client": "客户甲",
+      "at": "2026-12-16T17:20:17+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/me/parcels/999999",
+        "body": null
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "code": 404,
+          "data": null,
+          "message": "包裹不存在"
+        }
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "name": "越权读取返回 403 且 data 为空",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "响应不含用户乙的运单号/姓名/取件码",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "写入 PERMISSION_DENIED 越权审计",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "不存在包裹返回 404",
+      "expected": 404,
+      "actual": 404,
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的包裹 · 校园快递站包裹管理系统</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">驿</span>校园快递站 · 我的包裹</div>
+    <div class="userbox">
+      <span id="user-name"></span>
+      <span class="role-pill" id="user-role"></span>
+      <button class="btn btn-light btn-sm" id="logout-btn" type="button">退出登录</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="stat-grid">
+      <div class="stat-card accent-warning">
+        <div class="stat-value" id="stat-waiting">0</div>
+        <div class="stat-label">待取件</div>
+      </div>
+      <div class="stat-card accent-success">
+        <div class="stat-value" id="stat-picked">0</div>
+        <div class="stat-label">已取件</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-returned">0</div>
+        <div class="stat-label">已退回</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-label">全部包裹</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>我的包裹</h2>
+        <span class="muted small" id="list-note"></span>
+      </div>
+      <div class="tabs" id="status-tabs">
+        <button class="tab active" type="button" data-status="ALL">全部</button>
+        <button class="tab" type="button" data-status="WAITING">待取件</button>
+        <button class="tab" type="button" data-status="PICKED_UP">已取件</button>
+        <button class="tab" type="button" data-status="RETURNED">已退回</button>
+      </div>
+      <div class="msg" id="page-msg" role="alert"></div>
+      <div class="parcel-list" id="parcel-list"></div>
+    </div>
+  </main>
+
+  <div id="modal-root"></div>
+  <script src="/static/js/config.js"></script>
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/customer.js"></script>
+</body>
+</html>

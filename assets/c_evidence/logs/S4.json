@@ -1,0 +1,266 @@
+{
+  "run_id": "20261216-172011",
+  "database": "campus_parcel_c_apptest",
+  "case_id": "S4",
+  "title": "连续 5 次输入错误取件码锁定 10 分钟",
+  "conclusion": "通过",
+  "started_at": "2026-12-16T17:20:18+08:00",
+  "finished_at": "2026-12-16T17:20:18+08:00",
+  "input": "工作人员对无异常待取包裹连续 5 次 POST /api/parcels/<id>/pickup 提交错误取件码（与正确码不同），第 6 次提交正确取件码；核对响应、PICKUP_VERIFY_FAIL 日志、错误计数与包裹状态。",
+  "expected": "前 4 次返回 422（剩余 4/3/2/1 次），第 5 次返回 422 且 remaining_attempts=0、locked_minutes=10；第 6 次即使取件码正确也返回 423 锁定提示；security_audit_log 恰有 5 条 PICKUP_VERIFY_FAIL/FAILED，包裹仍 WAITING 且无取件记录，失败计数独立于登录失败。",
+  "actual": "响应序列 remaining_attempts=[4, 3, 2, 1]；第 5 次：HTTP 422，remaining=0，locked_minutes=10；HTTP 423，retry_after_minutes=10，message=该包裹取件核验已锁定，请约 10 分钟后再试；日志 5 条，连续次数 [1, 2, 3, 4, 5]；取件核验锁定不影响工作人员的账号登录失败计数：{\"failed_attempts\": 0, \"locked_until\": null}",
+  "checks_total": 8,
+  "checks_passed": 8,
+  "evidence_log": "logs/S4.json",
+  "steps": [
+    {
+      "name": "第 1 次提交错误取件码",
+      "client": "工作人员",
+      "at": "2026-12-16T17:20:18+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/parcels/23/pickup",
+        "body": {
+          "pickup_code": "000000"
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "code": 422,
+          "data": {
+            "remaining_attempts": 4
+          },
+          "message": "取件码不正确，还可尝试 4 次"
+        }
+      }
+    },
+    {
+      "name": "第 2 次提交错误取件码",
+      "client": "工作人员",
+      "at": "2026-12-16T17:20:18+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/parcels/23/pickup",
+        "body": {
+          "pickup_code": "000000"
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "code": 422,
+          "data": {
+            "remaining_attempts": 3
+          },
+          "message": "取件码不正确，还可尝试 3 次"
+        }
+      }
+    },
+    {
+      "name": "第 3 次提交错误取件码",
+      "client": "工作人员",
+      "at": "2026-12-16T17:20:18+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/parcels/23/pickup",
+        "body": {
+          "pickup_code": "000000"
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "code": 422,
+          "data": {
+            "remaining_attempts": 2
+          },
+          "message": "取件码不正确，还可尝试 2 次"
+        }
+      }
+    },
+    {
+      "name": "第 4 次提交错误取件码",
+      "client": "工作人员",
+      "at": "2026-12-16T17:20:18+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/parcels/23/pickup",
+        "body": {
+          "pickup_code": "000000"
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "code": 422,
+          "data": {
+            "remaining_attempts": 1
+          },
+          "message": "取件码不正确，还可尝试 1 次"
+        }
+      }
+    },
+    {
+      "name": "第 5 次提交错误取件码",
+      "client": "工作人员",
+      "at": "2026-12-16T17:20:18+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/parcels/23/pickup",
+        "body": {
+          "pickup_code": "000000"
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "code": 422,
+          "data": {
+            "locked_minutes": 10,
+            "remaining_attempts": 0
+          },
+          "message": "取件码不正确，连续失败 5 次，该包裹取件核验已锁定 10 分钟"
+        }
+      }
+    },
+    {
+      "name": "第 6 次提交正确取件码（锁定期内）",
+      "client": "工作人员",
+      "at": "2026-12-16T17:20:18+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/parcels/23/pickup",
+        "body": {
+          "pickup_code": "<正确取件码，已脱敏>"
+        }
+      },
+      "response": {
+        "status": 423,
+        "body": {
+          "code": 423,
+          "data": {
+            "locked_until": "2026-12-16T17:30:18+08:00",
+            "remaining_attempts": 0,
+            "retry_after_minutes": 10
+          },
+          "message": "该包裹取件核验已锁定，请约 10 分钟后再试"
+        }
+      }
+    },
+    {
+      "name": "核对 5 条 PICKUP_VERIFY_FAIL 日志与连续次数",
+      "sql": "SELECT log_id, actor_account_id, detail, occurred_at FROM security_audit_log WHERE action = 'PICKUP_VERIFY_FAIL' AND result = 'FAILED' AND target_type = 'PARCEL' AND target_id = %s ORDER BY log_id",
+      "params": [
+        23
+      ],
+      "result": [
+        {
+          "log_id": 64,
+          "actor_account_id": 41,
+          "detail": "取件码核验失败（连续第 1 次）",
+          "occurred_at": "2026-12-16T17:20:18.405657"
+        },
+        {
+          "log_id": 65,
+          "actor_account_id": 41,
+          "detail": "取件码核验失败（连续第 2 次）",
+          "occurred_at": "2026-12-16T17:20:18.451955"
+        },
+        {
+          "log_id": 66,
+          "actor_account_id": 41,
+          "detail": "取件码核验失败（连续第 3 次）",
+          "occurred_at": "2026-12-16T17:20:18.482810"
+        },
+        {
+          "log_id": 67,
+          "actor_account_id": 41,
+          "detail": "取件码核验失败（连续第 4 次）",
+          "occurred_at": "2026-12-16T17:20:18.489340"
+        },
+        {
+          "log_id": 68,
+          "actor_account_id": 41,
+          "detail": "取件码核验失败（连续第 5 次）",
+          "occurred_at": "2026-12-16T17:20:18.530846"
+        }
+      ]
+    },
+    {
+      "name": "核对锁定后包裹状态与取件记录",
+      "sql": "SELECT p.status, (SELECT COUNT(*) FROM pickup_record AS pr WHERE pr.parcel_id = p.parcel_id) AS pickup_rows FROM parcel AS p WHERE p.parcel_id = %s",
+      "params": [
+        23
+      ],
+      "result": [
+        {
+          "status": "WAITING",
+          "pickup_rows": 0
+        }
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "name": "前 4 次 422 且剩余次数 4/3/2/1",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "第 5 次 422 且锁定 10 分钟（remaining_attempts=0）",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "第 6 次即使取件码正确也被锁定 423",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "security_audit_log 恰有 5 条 PICKUP_VERIFY_FAIL/FAILED（第 6 次不追加）",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "锁定截止时间 = 第 5 次失败时间 + 10 分钟",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "锁定后包裹仍 WAITING 且无取件记录",
+      "expected": {
+        "status": "WAITING",
+        "pickup_rows": 0
+      },
+      "actual": {
+        "status": "WAITING",
+        "pickup_rows": 0
+      },
+      "passed": true
+    },
+    {
+      "name": "锁定后货位仍被占用",
+      "expected": 1,
+      "actual": 1,
+      "passed": true
+    },
+    {
+      "name": "取件核验锁定不影响工作人员的账号登录失败计数",
+      "expected": {
+        "failed_attempts": 0,
+        "locked_until": null
+      },
+      "actual": {
+        "failed_attempts": 0,
+        "locked_until": null
+      },
+      "passed": true
+    }
+  ]
+}

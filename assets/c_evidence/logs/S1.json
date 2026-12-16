@@ -1,0 +1,115 @@
+{
+  "run_id": "20261216-172011",
+  "database": "campus_parcel_c_apptest",
+  "case_id": "S1",
+  "title": "登录框 SQL 注入",
+  "conclusion": "通过",
+  "started_at": "2026-12-16T17:20:18+08:00",
+  "finished_at": "2026-12-16T17:20:18+08:00",
+  "input": "未登录客户端 POST /api/auth/login，username 与 password 均为 \"' OR '1'='1\"；随后访问 /api/auth/me，并核对 login_attempt 与审计日志。",
+  "expected": "登录失败返回 401 且仅提示“用户名或密码错误”，不泄露 SQL 错误或表结构、不建立会话；login_attempt 记录该注入串为未知用户名。",
+  "actual": "HTTP 401，message=用户名或密码错误，data=null；响应无 SQL 错误/表结构泄露：true；login_attempt 记录注入串为未知用户名：true",
+  "checks_total": 5,
+  "checks_passed": 5,
+  "evidence_log": "logs/S1.json",
+  "steps": [
+    {
+      "name": "提交 SQL 注入载荷登录",
+      "client": "SQL注入尝试",
+      "at": "2026-12-16T17:20:18+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "body": {
+          "username": "' OR '1'='1",
+          "password": "***"
+        }
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "code": 401,
+          "data": null,
+          "message": "用户名或密码错误"
+        }
+      }
+    },
+    {
+      "name": "注入尝试后访问 /api/auth/me",
+      "client": "SQL注入尝试",
+      "at": "2026-12-16T17:20:18+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/me",
+        "body": null
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "code": 401,
+          "data": null,
+          "message": "请先登录"
+        }
+      }
+    },
+    {
+      "name": "核对 login_attempt 以绑定参数记录注入串",
+      "sql": "SELECT account_id, username_attempted, result, reason FROM login_attempt WHERE username_attempted = %s ORDER BY attempt_id DESC LIMIT 1",
+      "params": [
+        "' OR '1'='1"
+      ],
+      "result": [
+        {
+          "account_id": null,
+          "username_attempted": "' OR '1'='1",
+          "result": "FAIL_PASSWORD",
+          "reason": "unknown username"
+        }
+      ]
+    },
+    {
+      "name": "核对 LOGIN 审计（未知用户失败）",
+      "sql": "SELECT result, detail, actor_account_id FROM security_audit_log WHERE action = 'LOGIN' AND result = 'FAILED' AND detail = '登录失败：用户名不存在' AND actor_account_id IS NULL ORDER BY log_id DESC LIMIT 1",
+      "params": [],
+      "result": [
+        {
+          "result": "FAILED",
+          "detail": "登录失败：用户名不存在",
+          "actor_account_id": null
+        }
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "name": "注入载荷登录失败 401 且提示用户名或密码错误",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "响应无 SQL 错误/表结构泄露",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "注入尝试未建立会话（/api/auth/me 返回 401）",
+      "expected": 401,
+      "actual": 401,
+      "passed": true
+    },
+    {
+      "name": "login_attempt 记录注入串为未知用户名",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "LOGIN 审计记录失败且无操作者",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    }
+  ]
+}

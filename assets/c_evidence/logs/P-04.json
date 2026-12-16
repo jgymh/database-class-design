@@ -1,0 +1,305 @@
+{
+  "run_id": "20261216-172011",
+  "database": "campus_parcel_c_apptest",
+  "case_id": "P-04",
+  "title": "停用账号登录",
+  "conclusion": "通过",
+  "started_at": "2026-12-16T17:20:17+08:00",
+  "finished_at": "2026-12-16T17:20:18+08:00",
+  "input": "管理员创建学生测试账号 c_p04_1216172015，先正常登录建立会话；管理员 POST /api/admin/accounts/<id>/status is_active=false 停用；停用后的旧会话访问 /api/auth/me；再次以正确口令登录；最后恢复启用并登录。",
+  "expected": "停用后登录返回 403 且不建立会话，login_attempt 记 FAIL_LOCKED（account disabled）、LOGIN 审计 DENIED；已有会话立即失效返回 401；恢复启用后可正常登录。",
+  "actual": "停用后已有会话立即失效 401：401；HTTP 403，message=账号已停用，请联系管理员；result=FAIL_LOCKED，reason=account disabled；恢复启用后可正常登录：200",
+  "checks_total": 10,
+  "checks_passed": 10,
+  "evidence_log": "logs/P-04.json",
+  "steps": [
+    {
+      "name": "创建停用测试学生账号",
+      "client": "管理员",
+      "at": "2026-12-16T17:20:17+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/customers",
+        "body": {
+          "username": "c_p04_1216172015",
+          "password": "***",
+          "name": "停用测试学生",
+          "phone": "13712345678",
+          "customer_type": "STUDENT",
+          "student_no": "P041216172015",
+          "major": "软件工程"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "account_id": 49,
+            "customer_id": 44,
+            "customer_type": "STUDENT",
+            "department": null,
+            "major": "软件工程",
+            "masked_phone": "137****5678",
+            "name": "停用测试学生",
+            "staff_no": null,
+            "student_no": "P041216172015",
+            "username": "c_p04_1216172015"
+          },
+          "message": "用户已创建"
+        }
+      }
+    },
+    {
+      "name": "停用前正常登录",
+      "client": "停用测试账号",
+      "at": "2026-12-16T17:20:18+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "body": {
+          "username": "c_p04_1216172015",
+          "password": "***"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "account_id": 49,
+            "csrf_token": "***",
+            "customer_id": 44,
+            "display_name": "停用测试学生",
+            "employee_id": null,
+            "role": "CUSTOMER",
+            "username": "c_p04_1216172015"
+          },
+          "message": "登录成功"
+        }
+      }
+    },
+    {
+      "name": "管理员停用测试账号",
+      "client": "管理员",
+      "at": "2026-12-16T17:20:18+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/accounts/49/status",
+        "body": {
+          "is_active": false
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "account_id": 49,
+            "is_active": false
+          },
+          "message": "账号状态已更新"
+        }
+      }
+    },
+    {
+      "name": "停用后旧会话访问 /api/auth/me",
+      "client": "停用测试账号",
+      "at": "2026-12-16T17:20:18+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/me",
+        "body": null
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "code": 401,
+          "data": null,
+          "message": "登录状态已失效，请重新登录"
+        }
+      }
+    },
+    {
+      "name": "停用账号使用正确口令登录",
+      "client": "停用账号登录尝试",
+      "at": "2026-12-16T17:20:18+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "body": {
+          "username": "c_p04_1216172015",
+          "password": "***"
+        }
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "code": 403,
+          "data": null,
+          "message": "账号已停用，请联系管理员"
+        }
+      }
+    },
+    {
+      "name": "停用账号登录失败后访问 /api/auth/me",
+      "client": "停用账号登录尝试",
+      "at": "2026-12-16T17:20:18+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/me",
+        "body": null
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "code": 401,
+          "data": null,
+          "message": "请先登录"
+        }
+      }
+    },
+    {
+      "name": "核对 login_attempt 与 LOGIN 审计",
+      "sql": "SELECT username_attempted, result, reason FROM login_attempt WHERE account_id = %s ORDER BY attempt_id DESC LIMIT 1",
+      "params": [
+        49
+      ],
+      "result": [
+        {
+          "username_attempted": "c_p04_1216172015",
+          "result": "FAIL_LOCKED",
+          "reason": "account disabled"
+        }
+      ]
+    },
+    {
+      "name": "核对 LOGIN 审计 DENIED",
+      "sql": "SELECT result, detail FROM security_audit_log WHERE action = 'LOGIN' AND result = 'DENIED' AND actor_account_id = %s AND detail LIKE %s ORDER BY log_id DESC LIMIT 1",
+      "params": [
+        49,
+        "%账号已停用%"
+      ],
+      "result": [
+        {
+          "result": "DENIED",
+          "detail": "登录被拒绝：账号已停用"
+        }
+      ]
+    },
+    {
+      "name": "恢复启用测试账号",
+      "client": "管理员",
+      "at": "2026-12-16T17:20:18+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/accounts/49/status",
+        "body": {
+          "is_active": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "account_id": 49,
+            "is_active": true
+          },
+          "message": "账号状态已更新"
+        }
+      }
+    },
+    {
+      "name": "恢复启用后重新登录",
+      "client": "停用账号登录尝试",
+      "at": "2026-12-16T17:20:18+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "body": {
+          "username": "c_p04_1216172015",
+          "password": "***"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "account_id": 49,
+            "csrf_token": "***",
+            "customer_id": 44,
+            "display_name": "停用测试学生",
+            "employee_id": null,
+            "role": "CUSTOMER",
+            "username": "c_p04_1216172015"
+          },
+          "message": "登录成功"
+        }
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "name": "创建停用测试账号成功",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "停用前登录成功",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "name": "停用账号成功",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "停用后已有会话立即失效 401",
+      "expected": 401,
+      "actual": 401,
+      "passed": true
+    },
+    {
+      "name": "停用账号登录被拒绝 403",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "停用账号登录失败未建立会话",
+      "expected": 401,
+      "actual": 401,
+      "passed": true
+    },
+    {
+      "name": "login_attempt 记录 FAIL_LOCKED / account disabled",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "LOGIN 审计记录账号停用拒绝",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "恢复启用成功",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "恢复启用后可正常登录",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    }
+  ]
+}

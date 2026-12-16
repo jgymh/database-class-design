@@ -1,0 +1,654 @@
+{
+  "run_id": "20261216-172011",
+  "database": "campus_parcel_c_apptest",
+  "case_id": "F-01",
+  "title": "三类角色登录进入对应页面",
+  "conclusion": "通过",
+  "started_at": "2026-12-16T17:20:15+08:00",
+  "finished_at": "2026-12-16T17:20:15+08:00",
+  "input": "管理员 test_employee_04、工作人员 test_employee_01、用户 test_customer_01 分别调用 POST /api/auth/login 与 /api/auth/me；访问页面入口 /、/staff.html、/customer.html；客户访问 /api/me/parcels 与工作人员接口 /api/parcels；客户退出后再次调用 /api/auth/me。",
+  "expected": "三种角色均登录成功并返回各自角色与页面身份；管理员/工作人员可用工作人员接口，用户仅可用本人包裹接口（访问工作人员接口返回 403）；退出后会话失效返回 401。",
+  "actual": "页面入口 / 返回 200 且为 text/html：true；页面入口 /staff.html 返回 200：true；页面入口 /customer.html 返回 200：true；三类角色登录结果：[\"ADMIN\", \"STAFF\", \"CUSTOMER\"]；客户访问工作人员接口被拒 403：403；客户可访问 /api/me/parcels：200；退出后会话失效返回 401：401；退出写入 LOGOUT 审计：true",
+  "checks_total": 16,
+  "checks_passed": 16,
+  "evidence_log": "logs/F-01.json",
+  "steps": [
+    {
+      "name": "打开登录页入口 /",
+      "client": "未登录访客",
+      "at": "2026-12-16T17:20:15+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": null,
+        "content_type": "text/html; charset=utf-8"
+      }
+    },
+    {
+      "name": "打开工作人员页面入口 /staff.html",
+      "client": "未登录访客",
+      "at": "2026-12-16T17:20:15+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/staff.html",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": null,
+        "content_type": "text/html; charset=utf-8"
+      }
+    },
+    {
+      "name": "打开用户页面入口 /customer.html",
+      "client": "未登录访客",
+      "at": "2026-12-16T17:20:15+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/customer.html",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": null,
+        "content_type": "text/html; charset=utf-8"
+      }
+    },
+    {
+      "name": "管理员 test_employee_04 登录",
+      "client": "管理员",
+      "at": "2026-12-16T17:20:15+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "body": {
+          "username": "test_employee_04",
+          "password": "***"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "account_id": 44,
+            "csrf_token": "***",
+            "customer_id": null,
+            "display_name": "测试工作人员04",
+            "employee_id": 4,
+            "role": "ADMIN",
+            "username": "test_employee_04"
+          },
+          "message": "登录成功"
+        }
+      }
+    },
+    {
+      "name": "管理员 读取 /api/auth/me",
+      "client": "管理员",
+      "at": "2026-12-16T17:20:15+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/me",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "account_id": 44,
+            "csrf_token": "***",
+            "customer_id": null,
+            "display_name": "测试工作人员04",
+            "employee_id": 4,
+            "employee_no": "TEST-EMP-004",
+            "role": "ADMIN",
+            "username": "test_employee_04"
+          },
+          "message": "ok"
+        }
+      }
+    },
+    {
+      "name": "工作人员 test_employee_01 登录",
+      "client": "工作人员",
+      "at": "2026-12-16T17:20:15+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "body": {
+          "username": "test_employee_01",
+          "password": "***"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "account_id": 41,
+            "csrf_token": "***",
+            "customer_id": null,
+            "display_name": "测试工作人员01",
+            "employee_id": 1,
+            "role": "STAFF",
+            "username": "test_employee_01"
+          },
+          "message": "登录成功"
+        }
+      }
+    },
+    {
+      "name": "工作人员 读取 /api/auth/me",
+      "client": "工作人员",
+      "at": "2026-12-16T17:20:15+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/me",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "account_id": 41,
+            "csrf_token": "***",
+            "customer_id": null,
+            "display_name": "测试工作人员01",
+            "employee_id": 1,
+            "employee_no": "TEST-EMP-001",
+            "role": "STAFF",
+            "username": "test_employee_01"
+          },
+          "message": "ok"
+        }
+      }
+    },
+    {
+      "name": "客户甲 test_customer_01 登录",
+      "client": "客户甲",
+      "at": "2026-12-16T17:20:15+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "body": {
+          "username": "test_customer_01",
+          "password": "***"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "account_id": 1,
+            "csrf_token": "***",
+            "customer_id": 1,
+            "display_name": "测试用户01",
+            "employee_id": null,
+            "role": "CUSTOMER",
+            "username": "test_customer_01"
+          },
+          "message": "登录成功"
+        }
+      }
+    },
+    {
+      "name": "客户甲 读取 /api/auth/me",
+      "client": "客户甲",
+      "at": "2026-12-16T17:20:15+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/me",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "account_id": 1,
+            "csrf_token": "***",
+            "customer_id": 1,
+            "display_name": "测试用户01",
+            "employee_id": null,
+            "employee_no": null,
+            "role": "CUSTOMER",
+            "username": "test_customer_01"
+          },
+          "message": "ok"
+        }
+      }
+    },
+    {
+      "name": "工作人员查询包裹列表 /api/parcels",
+      "client": "工作人员",
+      "at": "2026-12-16T17:20:15+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/parcels?limit=1",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "count": 1,
+            "items": [
+              {
+                "area_id": 2,
+                "area_name": "B区",
+                "arrived_at": "2026-12-15T17:20:14+08:00",
+                "company_id": 3,
+                "company_name": "测试快递公司3",
+                "customer_id": 37,
+                "customer_name": "测试用户37",
+                "has_open_exception": false,
+                "is_overdue": false,
+                "masked_phone": "138****0037",
+                "parcel_id": 48,
+                "picked_up_at": null,
+                "slot_no": "15",
+                "status": "WAITING",
+                "tracking_no": "TEST-PARCEL-00048"
+              }
+            ]
+          },
+          "message": "ok"
+        }
+      }
+    },
+    {
+      "name": "客户访问工作人员接口 /api/parcels",
+      "client": "客户甲",
+      "at": "2026-12-16T17:20:15+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/parcels",
+        "body": null
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "code": 403,
+          "data": null,
+          "message": "无权执行该操作"
+        }
+      }
+    },
+    {
+      "name": "客户访问本人包裹 /api/me/parcels",
+      "client": "客户甲",
+      "at": "2026-12-16T17:20:15+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/me/parcels",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "count": 12,
+            "items": [
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-15T09:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户01",
+                "has_open_exception": false,
+                "masked_phone": "138****0001",
+                "parcel_id": 8,
+                "picked_up_at": null,
+                "pickup_code": "<取件码，已脱敏>",
+                "slot_no": "08",
+                "status": "WAITING",
+                "tracking_no": "TEST-PARCEL-00008"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-14T16:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户01",
+                "has_open_exception": true,
+                "masked_phone": "138****0001",
+                "parcel_id": 1,
+                "picked_up_at": null,
+                "pickup_code": "<取件码，已脱敏>",
+                "slot_no": "01",
+                "status": "WAITING",
+                "tracking_no": "TEST-PARCEL-00001"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-14T08:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户01",
+                "has_open_exception": false,
+                "masked_phone": "138****0001",
+                "parcel_id": 9,
+                "picked_up_at": null,
+                "pickup_code": "<取件码，已脱敏>",
+                "slot_no": "09",
+                "status": "WAITING",
+                "tracking_no": "TEST-PARCEL-00009"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-13T15:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户01",
+                "has_open_exception": true,
+                "masked_phone": "138****0001",
+                "parcel_id": 2,
+                "picked_up_at": null,
+                "pickup_code": "<取件码，已脱敏>",
+                "slot_no": "02",
+                "status": "WAITING",
+                "tracking_no": "TEST-PARCEL-00002"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-13T07:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户01",
+                "has_open_exception": false,
+                "masked_phone": "138****0001",
+                "parcel_id": 10,
+                "picked_up_at": null,
+                "pickup_code": "<取件码，已脱敏>",
+                "slot_no": "10",
+                "status": "WAITING",
+                "tracking_no": "TEST-PARCEL-00010"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-12T14:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户01",
+                "has_open_exception": true,
+                "masked_phone": "138****0001",
+                "parcel_id": 3,
+                "picked_up_at": null,
+                "pickup_code": "<取件码，已脱敏>",
+                "slot_no": "03",
+                "status": "WAITING",
+                "tracking_no": "TEST-PARCEL-00003"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-12T06:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户01",
+                "has_open_exception": false,
+                "masked_phone": "138****0001",
+                "parcel_id": 11,
+                "picked_up_at": null,
+                "pickup_code": "<取件码，已脱敏>",
+                "slot_no": "11",
+                "status": "WAITING",
+                "tracking_no": "TEST-PARCEL-00011"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-11T17:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户01",
+                "has_open_exception": false,
+                "masked_phone": "138****0001",
+                "parcel_id": 12,
+                "picked_up_at": null,
+                "pickup_code": "<取件码，已脱敏>",
+                "slot_no": "12",
+                "status": "WAITING",
+                "tracking_no": "TEST-PARCEL-00012"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-11T13:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户01",
+                "has_open_exception": true,
+                "masked_phone": "138****0001",
+                "parcel_id": 4,
+                "picked_up_at": null,
+                "pickup_code": "<取件码，已脱敏>",
+                "slot_no": "04",
+                "status": "WAITING",
+                "tracking_no": "TEST-PARCEL-00004"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-10T12:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户01",
+                "has_open_exception": true,
+                "masked_phone": "138****0001",
+                "parcel_id": 5,
+                "picked_up_at": null,
+                "pickup_code": "<取件码，已脱敏>",
+                "slot_no": "05",
+                "status": "WAITING",
+                "tracking_no": "TEST-PARCEL-00005"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-09T11:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户01",
+                "has_open_exception": true,
+                "masked_phone": "138****0001",
+                "parcel_id": 6,
+                "picked_up_at": null,
+                "pickup_code": "<取件码，已脱敏>",
+                "slot_no": "06",
+                "status": "WAITING",
+                "tracking_no": "TEST-PARCEL-00006"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-08T10:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户01",
+                "has_open_exception": false,
+                "masked_phone": "138****0001",
+                "parcel_id": 7,
+                "picked_up_at": null,
+                "pickup_code": "<取件码，已脱敏>",
+                "slot_no": "07",
+                "status": "WAITING",
+                "tracking_no": "TEST-PARCEL-00007"
+              }
+            ]
+          },
+          "message": "ok"
+        }
+      }
+    },
+    {
+      "name": "前端跳转规则",
+      "note": "frontend/static/js/login.js 的 targetFor(role)：CUSTOMER → /customer.html，其余（STAFF/ADMIN）→ /staff.html；登录成功后按登录返回的 role 跳转。"
+    },
+    {
+      "name": "额外客户端登录客户账号",
+      "client": "退出验证客户端",
+      "at": "2026-12-16T17:20:15+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "body": {
+          "username": "test_customer_01",
+          "password": "***"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "account_id": 1,
+            "csrf_token": "***",
+            "customer_id": 1,
+            "display_name": "测试用户01",
+            "employee_id": null,
+            "role": "CUSTOMER",
+            "username": "test_customer_01"
+          },
+          "message": "登录成功"
+        }
+      }
+    },
+    {
+      "name": "客户退出登录",
+      "client": "退出验证客户端",
+      "at": "2026-12-16T17:20:15+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/logout",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "logged_out": true
+          },
+          "message": "已退出登录"
+        }
+      }
+    },
+    {
+      "name": "退出后访问 /api/auth/me",
+      "client": "退出验证客户端",
+      "at": "2026-12-16T17:20:15+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/me",
+        "body": null
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "code": 401,
+          "data": null,
+          "message": "请先登录"
+        }
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "name": "页面入口 / 返回 200 且为 text/html",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "页面入口 /staff.html 返回 200",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "页面入口 /customer.html 返回 200",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "test_employee_04 登录成功并返回角色 ADMIN",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "管理员 /api/auth/me 与登录角色一致",
+      "expected": "ADMIN",
+      "actual": "ADMIN",
+      "passed": true
+    },
+    {
+      "name": "test_employee_01 登录成功并返回角色 STAFF",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "工作人员 /api/auth/me 与登录角色一致",
+      "expected": "STAFF",
+      "actual": "STAFF",
+      "passed": true
+    },
+    {
+      "name": "test_customer_01 登录成功并返回角色 CUSTOMER",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "客户甲 /api/auth/me 与登录角色一致",
+      "expected": "CUSTOMER",
+      "actual": "CUSTOMER",
+      "passed": true
+    },
+    {
+      "name": "三类角色登录结果",
+      "expected": [
+        "ADMIN",
+        "STAFF",
+        "CUSTOMER"
+      ],
+      "actual": [
+        "ADMIN",
+        "STAFF",
+        "CUSTOMER"
+      ],
+      "passed": true
+    },
+    {
+      "name": "工作人员可访问 /api/parcels",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "name": "客户访问工作人员接口被拒 403",
+      "expected": 403,
+      "actual": 403,
+      "passed": true
+    },
+    {
+      "name": "客户可访问 /api/me/parcels",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "name": "退出登录成功",
+      "expected": 200,
+      "actual": 200,
+      "passed": true
+    },
+    {
+      "name": "退出后会话失效返回 401",
+      "expected": 401,
+      "actual": 401,
+      "passed": true
+    },
+    {
+      "name": "退出写入 LOGOUT 审计",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    }
+  ]
+}

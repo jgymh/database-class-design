@@ -1,0 +1,1337 @@
+{
+  "run_id": "20261216-172011",
+  "database": "campus_parcel_c_apptest",
+  "case_id": "F-09",
+  "title": "统计查询（视图与 Q1—Q13 口径）",
+  "conclusion": "通过",
+  "started_at": "2026-12-16T17:20:17+08:00",
+  "finished_at": "2026-12-16T17:20:17+08:00",
+  "input": "工作人员依次 GET /api/statistics/overview、companies、monthly、occupancy、overdue、security，各字段与数据库基础表/视图独立查询对照。",
+  "expected": "总览计数、公司统计、月度趋势、区域占用率、滞留列表与安全事件统计均与数据库数据分布一致；公司维度合计等于包裹总数；近 7 天汇总等于按日统计之和。",
+  "actual": "12 项一致（总包裹 161，待取 68，货位 68/97，滞留 50，开放异常 6）；公司维度 4 行，合计 161 = 包裹总数；4 个月份一致，入库合计 161，取件合计 77；3 个区域一致（占用率分母仅启用货位）；滞留 50 件与数据库一致，overdue_days≥3 且手机号脱敏；近 7 天失败类：登录失败 10.0、取件核验失败 10.0、越权拒绝 9.0",
+  "checks_total": 9,
+  "checks_passed": 9,
+  "evidence_log": "logs/F-09.json",
+  "steps": [
+    {
+      "name": "统计总览 /api/statistics/overview",
+      "client": "工作人员",
+      "at": "2026-12-16T17:20:17+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/statistics/overview",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "customer_count": 42,
+            "enabled_slot_count": 97,
+            "exception_count": 13,
+            "occupancy_percent": 70.1,
+            "occupied_slot_count": 68,
+            "open_exception_count": 6,
+            "overdue_count": 50,
+            "picked_up_count": 77,
+            "returned_count": 16,
+            "today_inbound": 1,
+            "total_parcels": 161,
+            "waiting_count": 68
+          },
+          "message": "ok"
+        }
+      }
+    },
+    {
+      "name": "公司统计 /api/statistics/companies",
+      "client": "工作人员",
+      "at": "2026-12-16T17:20:17+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/statistics/companies",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "count": 4,
+            "items": [
+              {
+                "company_id": 1,
+                "company_name": "测试快递公司1",
+                "inbound_count": 55,
+                "overdue_count": 17,
+                "picked_up_count": 26,
+                "returned_count": 5,
+                "waiting_count": 24
+              },
+              {
+                "company_id": 2,
+                "company_name": "测试快递公司2",
+                "inbound_count": 53,
+                "overdue_count": 16,
+                "picked_up_count": 26,
+                "returned_count": 5,
+                "waiting_count": 22
+              },
+              {
+                "company_id": 3,
+                "company_name": "测试快递公司3",
+                "inbound_count": 53,
+                "overdue_count": 17,
+                "picked_up_count": 25,
+                "returned_count": 6,
+                "waiting_count": 22
+              },
+              {
+                "company_id": 4,
+                "company_name": "测试快递公司4",
+                "inbound_count": 0,
+                "overdue_count": 0,
+                "picked_up_count": 0,
+                "returned_count": 0,
+                "waiting_count": 0
+              }
+            ]
+          },
+          "message": "ok"
+        }
+      }
+    },
+    {
+      "name": "月度趋势 /api/statistics/monthly",
+      "client": "工作人员",
+      "at": "2026-12-16T17:20:17+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/statistics/monthly",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "count": 4,
+            "items": [
+              {
+                "inbound_count": 16,
+                "month": "2026-09",
+                "pickup_count": 10
+              },
+              {
+                "inbound_count": 52,
+                "month": "2026-10",
+                "pickup_count": 53
+              },
+              {
+                "inbound_count": 22,
+                "month": "2026-11",
+                "pickup_count": 12
+              },
+              {
+                "inbound_count": 71,
+                "month": "2026-12",
+                "pickup_count": 2
+              }
+            ]
+          },
+          "message": "ok"
+        }
+      }
+    },
+    {
+      "name": "区域占用率 /api/statistics/occupancy",
+      "client": "工作人员",
+      "at": "2026-12-16T17:20:17+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/statistics/occupancy",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "count": 3,
+            "items": [
+              {
+                "area_id": 1,
+                "area_name": "A区",
+                "enabled_slots": 33,
+                "occupancy_percent": 90.91,
+                "occupied_slots": 30
+              },
+              {
+                "area_id": 2,
+                "area_name": "B区",
+                "enabled_slots": 32,
+                "occupancy_percent": 100.0,
+                "occupied_slots": 32
+              },
+              {
+                "area_id": 3,
+                "area_name": "C区",
+                "enabled_slots": 32,
+                "occupancy_percent": 18.75,
+                "occupied_slots": 6
+              }
+            ]
+          },
+          "message": "ok"
+        }
+      }
+    },
+    {
+      "name": "滞留列表 /api/statistics/overdue",
+      "client": "工作人员",
+      "at": "2026-12-16T17:20:17+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/statistics/overdue",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "count": 50,
+            "items": [
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-08T06:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户12",
+                "has_open_exception": false,
+                "masked_phone": "138****0012",
+                "overdue_days": 8,
+                "parcel_id": 23,
+                "slot_no": "23",
+                "tracking_no": "TEST-PARCEL-00023"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-08T06:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户36",
+                "has_open_exception": false,
+                "masked_phone": "138****0036",
+                "overdue_days": 8,
+                "parcel_id": 47,
+                "slot_no": "14",
+                "tracking_no": "TEST-PARCEL-00047"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-08T10:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户01",
+                "has_open_exception": false,
+                "masked_phone": "138****0001",
+                "overdue_days": 8,
+                "parcel_id": 7,
+                "slot_no": "07",
+                "tracking_no": "TEST-PARCEL-00007"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-08T10:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户20",
+                "has_open_exception": false,
+                "masked_phone": "138****0020",
+                "overdue_days": 8,
+                "parcel_id": 31,
+                "slot_no": "31",
+                "tracking_no": "TEST-PARCEL-00031"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-08T10:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户07",
+                "has_open_exception": false,
+                "masked_phone": "138****0007",
+                "overdue_days": 8,
+                "parcel_id": 55,
+                "slot_no": "22",
+                "tracking_no": "TEST-PARCEL-00055"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-08T14:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户04",
+                "has_open_exception": false,
+                "masked_phone": "138****0004",
+                "overdue_days": 8,
+                "parcel_id": 15,
+                "slot_no": "15",
+                "tracking_no": "TEST-PARCEL-00015"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-08T14:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户28",
+                "has_open_exception": false,
+                "masked_phone": "138****0028",
+                "overdue_days": 8,
+                "parcel_id": 39,
+                "slot_no": "06",
+                "tracking_no": "TEST-PARCEL-00039"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-08T14:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户15",
+                "has_open_exception": false,
+                "masked_phone": "138****0015",
+                "overdue_days": 8,
+                "parcel_id": 63,
+                "slot_no": "30",
+                "tracking_no": "TEST-PARCEL-00063"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-09T07:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户11",
+                "has_open_exception": false,
+                "masked_phone": "138****0011",
+                "overdue_days": 7,
+                "parcel_id": 22,
+                "slot_no": "22",
+                "tracking_no": "TEST-PARCEL-00022"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-09T07:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户35",
+                "has_open_exception": false,
+                "masked_phone": "138****0035",
+                "overdue_days": 7,
+                "parcel_id": 46,
+                "slot_no": "13",
+                "tracking_no": "TEST-PARCEL-00046"
+              },
+              {
+                "area_id": 3,
+                "arrived_at": "2026-12-09T07:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户22",
+                "has_open_exception": false,
+                "masked_phone": "138****0022",
+                "overdue_days": 7,
+                "parcel_id": 70,
+                "slot_no": "05",
+                "tracking_no": "TEST-PARCEL-00070"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-09T11:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户01",
+                "has_open_exception": true,
+                "masked_phone": "138****0001",
+                "overdue_days": 7,
+                "parcel_id": 6,
+                "slot_no": "06",
+                "tracking_no": "TEST-PARCEL-00006"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-09T11:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户19",
+                "has_open_exception": false,
+                "masked_phone": "138****0019",
+                "overdue_days": 7,
+                "parcel_id": 30,
+                "slot_no": "30",
+                "tracking_no": "TEST-PARCEL-00030"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-09T11:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户06",
+                "has_open_exception": false,
+                "masked_phone": "138****0006",
+                "overdue_days": 7,
+                "parcel_id": 54,
+                "slot_no": "21",
+                "tracking_no": "TEST-PARCEL-00054"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-09T15:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户03",
+                "has_open_exception": false,
+                "masked_phone": "138****0003",
+                "overdue_days": 7,
+                "parcel_id": 14,
+                "slot_no": "14",
+                "tracking_no": "TEST-PARCEL-00014"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-09T15:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户27",
+                "has_open_exception": false,
+                "masked_phone": "138****0027",
+                "overdue_days": 7,
+                "parcel_id": 38,
+                "slot_no": "05",
+                "tracking_no": "TEST-PARCEL-00038"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-09T15:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户14",
+                "has_open_exception": false,
+                "masked_phone": "138****0014",
+                "overdue_days": 7,
+                "parcel_id": 62,
+                "slot_no": "29",
+                "tracking_no": "TEST-PARCEL-00062"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-10T08:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户34",
+                "has_open_exception": false,
+                "masked_phone": "138****0034",
+                "overdue_days": 6,
+                "parcel_id": 45,
+                "slot_no": "12",
+                "tracking_no": "TEST-PARCEL-00045"
+              },
+              {
+                "area_id": 3,
+                "arrived_at": "2026-12-10T08:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户21",
+                "has_open_exception": false,
+                "masked_phone": "138****0021",
+                "overdue_days": 6,
+                "parcel_id": 69,
+                "slot_no": "04",
+                "tracking_no": "TEST-PARCEL-00069"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-10T12:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户01",
+                "has_open_exception": true,
+                "masked_phone": "138****0001",
+                "overdue_days": 6,
+                "parcel_id": 5,
+                "slot_no": "05",
+                "tracking_no": "TEST-PARCEL-00005"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-10T12:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户18",
+                "has_open_exception": false,
+                "masked_phone": "138****0018",
+                "overdue_days": 6,
+                "parcel_id": 29,
+                "slot_no": "29",
+                "tracking_no": "TEST-PARCEL-00029"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-10T12:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户05",
+                "has_open_exception": false,
+                "masked_phone": "138****0005",
+                "overdue_days": 6,
+                "parcel_id": 53,
+                "slot_no": "20",
+                "tracking_no": "TEST-PARCEL-00053"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-10T16:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户02",
+                "has_open_exception": false,
+                "masked_phone": "138****0002",
+                "overdue_days": 6,
+                "parcel_id": 13,
+                "slot_no": "13",
+                "tracking_no": "TEST-PARCEL-00013"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-10T16:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户26",
+                "has_open_exception": false,
+                "masked_phone": "138****0026",
+                "overdue_days": 6,
+                "parcel_id": 37,
+                "slot_no": "04",
+                "tracking_no": "TEST-PARCEL-00037"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-10T16:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户13",
+                "has_open_exception": false,
+                "masked_phone": "138****0013",
+                "overdue_days": 6,
+                "parcel_id": 61,
+                "slot_no": "28",
+                "tracking_no": "TEST-PARCEL-00061"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-11T09:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户33",
+                "has_open_exception": false,
+                "masked_phone": "138****0033",
+                "overdue_days": 5,
+                "parcel_id": 44,
+                "slot_no": "11",
+                "tracking_no": "TEST-PARCEL-00044"
+              },
+              {
+                "area_id": 3,
+                "arrived_at": "2026-12-11T09:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户20",
+                "has_open_exception": false,
+                "masked_phone": "138****0020",
+                "overdue_days": 5,
+                "parcel_id": 68,
+                "slot_no": "03",
+                "tracking_no": "TEST-PARCEL-00068"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-11T13:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户01",
+                "has_open_exception": true,
+                "masked_phone": "138****0001",
+                "overdue_days": 5,
+                "parcel_id": 4,
+                "slot_no": "04",
+                "tracking_no": "TEST-PARCEL-00004"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-11T13:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户17",
+                "has_open_exception": false,
+                "masked_phone": "138****0017",
+                "overdue_days": 5,
+                "parcel_id": 28,
+                "slot_no": "28",
+                "tracking_no": "TEST-PARCEL-00028"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-11T13:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户04",
+                "has_open_exception": false,
+                "masked_phone": "138****0004",
+                "overdue_days": 5,
+                "parcel_id": 52,
+                "slot_no": "19",
+                "tracking_no": "TEST-PARCEL-00052"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-11T17:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户01",
+                "has_open_exception": false,
+                "masked_phone": "138****0001",
+                "overdue_days": 5,
+                "parcel_id": 12,
+                "slot_no": "12",
+                "tracking_no": "TEST-PARCEL-00012"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-11T17:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户25",
+                "has_open_exception": false,
+                "masked_phone": "138****0025",
+                "overdue_days": 5,
+                "parcel_id": 36,
+                "slot_no": "03",
+                "tracking_no": "TEST-PARCEL-00036"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-11T17:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户12",
+                "has_open_exception": false,
+                "masked_phone": "138****0012",
+                "overdue_days": 5,
+                "parcel_id": 60,
+                "slot_no": "27",
+                "tracking_no": "TEST-PARCEL-00060"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-12T06:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户01",
+                "has_open_exception": false,
+                "masked_phone": "138****0001",
+                "overdue_days": 4,
+                "parcel_id": 11,
+                "slot_no": "11",
+                "tracking_no": "TEST-PARCEL-00011"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-12T06:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户24",
+                "has_open_exception": false,
+                "masked_phone": "138****0024",
+                "overdue_days": 4,
+                "parcel_id": 35,
+                "slot_no": "02",
+                "tracking_no": "TEST-PARCEL-00035"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-12T06:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户11",
+                "has_open_exception": false,
+                "masked_phone": "138****0011",
+                "overdue_days": 4,
+                "parcel_id": 59,
+                "slot_no": "26",
+                "tracking_no": "TEST-PARCEL-00059"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-12T10:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户32",
+                "has_open_exception": false,
+                "masked_phone": "138****0032",
+                "overdue_days": 4,
+                "parcel_id": 43,
+                "slot_no": "10",
+                "tracking_no": "TEST-PARCEL-00043"
+              },
+              {
+                "area_id": 3,
+                "arrived_at": "2026-12-12T10:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户19",
+                "has_open_exception": false,
+                "masked_phone": "138****0019",
+                "overdue_days": 4,
+                "parcel_id": 67,
+                "slot_no": "02",
+                "tracking_no": "TEST-PARCEL-00067"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-12T14:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户01",
+                "has_open_exception": true,
+                "masked_phone": "138****0001",
+                "overdue_days": 4,
+                "parcel_id": 3,
+                "slot_no": "03",
+                "tracking_no": "TEST-PARCEL-00003"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-12T14:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户16",
+                "has_open_exception": false,
+                "masked_phone": "138****0016",
+                "overdue_days": 4,
+                "parcel_id": 27,
+                "slot_no": "27",
+                "tracking_no": "TEST-PARCEL-00027"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-12T14:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户03",
+                "has_open_exception": false,
+                "masked_phone": "138****0003",
+                "overdue_days": 4,
+                "parcel_id": 51,
+                "slot_no": "18",
+                "tracking_no": "TEST-PARCEL-00051"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-13T07:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户01",
+                "has_open_exception": false,
+                "masked_phone": "138****0001",
+                "overdue_days": 3,
+                "parcel_id": 10,
+                "slot_no": "10",
+                "tracking_no": "TEST-PARCEL-00010"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-13T07:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户23",
+                "has_open_exception": false,
+                "masked_phone": "138****0023",
+                "overdue_days": 3,
+                "parcel_id": 34,
+                "slot_no": "01",
+                "tracking_no": "TEST-PARCEL-00034"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-13T07:20:14+08:00",
+                "company_name": "测试快递公司1",
+                "customer_name": "测试用户10",
+                "has_open_exception": false,
+                "masked_phone": "138****0010",
+                "overdue_days": 3,
+                "parcel_id": 58,
+                "slot_no": "25",
+                "tracking_no": "TEST-PARCEL-00058"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-13T11:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户07",
+                "has_open_exception": false,
+                "masked_phone": "138****0007",
+                "overdue_days": 3,
+                "parcel_id": 18,
+                "slot_no": "18",
+                "tracking_no": "TEST-PARCEL-00018"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-13T11:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户31",
+                "has_open_exception": false,
+                "masked_phone": "138****0031",
+                "overdue_days": 3,
+                "parcel_id": 42,
+                "slot_no": "09",
+                "tracking_no": "TEST-PARCEL-00042"
+              },
+              {
+                "area_id": 3,
+                "arrived_at": "2026-12-13T11:20:14+08:00",
+                "company_name": "测试快递公司3",
+                "customer_name": "测试用户18",
+                "has_open_exception": false,
+                "masked_phone": "138****0018",
+                "overdue_days": 3,
+                "parcel_id": 66,
+                "slot_no": "01",
+                "tracking_no": "TEST-PARCEL-00066"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-13T15:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户01",
+                "has_open_exception": true,
+                "masked_phone": "138****0001",
+                "overdue_days": 3,
+                "parcel_id": 2,
+                "slot_no": "02",
+                "tracking_no": "TEST-PARCEL-00002"
+              },
+              {
+                "area_id": 1,
+                "arrived_at": "2026-12-13T15:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户15",
+                "has_open_exception": false,
+                "masked_phone": "138****0015",
+                "overdue_days": 3,
+                "parcel_id": 26,
+                "slot_no": "26",
+                "tracking_no": "TEST-PARCEL-00026"
+              },
+              {
+                "area_id": 2,
+                "arrived_at": "2026-12-13T15:20:14+08:00",
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户02",
+                "has_open_exception": false,
+                "masked_phone": "138****0002",
+                "overdue_days": 3,
+                "parcel_id": 50,
+                "slot_no": "17",
+                "tracking_no": "TEST-PARCEL-00050"
+              }
+            ]
+          },
+          "message": "ok"
+        }
+      }
+    },
+    {
+      "name": "安全事件统计 /api/statistics/security",
+      "client": "工作人员",
+      "at": "2026-12-16T17:20:17+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/statistics/security",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "daily": [
+              {
+                "event_date": "2026-12-16",
+                "login_failures": 10,
+                "permission_denials": 1,
+                "pickup_verify_failures": 0
+              },
+              {
+                "event_date": "2026-12-15",
+                "login_failures": 0,
+                "permission_denials": 8,
+                "pickup_verify_failures": 10
+              },
+              {
+                "event_date": "2026-10-22",
+                "login_failures": 0,
+                "permission_denials": 0,
+                "pickup_verify_failures": 0
+              },
+              {
+                "event_date": "2026-10-21",
+                "login_failures": 0,
+                "permission_denials": 0,
+                "pickup_verify_failures": 0
+              },
+              {
+                "event_date": "2026-10-20",
+                "login_failures": 0,
+                "permission_denials": 0,
+                "pickup_verify_failures": 0
+              },
+              {
+                "event_date": "2026-10-19",
+                "login_failures": 0,
+                "permission_denials": 0,
+                "pickup_verify_failures": 0
+              },
+              {
+                "event_date": "2026-10-18",
+                "login_failures": 0,
+                "permission_denials": 0,
+                "pickup_verify_failures": 0
+              },
+              {
+                "event_date": "2026-10-17",
+                "login_failures": 0,
+                "permission_denials": 0,
+                "pickup_verify_failures": 0
+              }
+            ],
+            "last_7_days": {
+              "login_failures": 10,
+              "permission_denials": 9,
+              "pickup_verify_failures": 10
+            }
+          },
+          "message": "ok"
+        }
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "name": "总览 12 项计数与独立 SQL 对照一致",
+      "expected": {
+        "waiting_count": 68,
+        "picked_up_count": 77,
+        "returned_count": 16,
+        "total_parcels": 161,
+        "today_inbound": 1,
+        "overdue_count": 50,
+        "open_exception_count": 6,
+        "exception_count": 13,
+        "enabled_slot_count": 97,
+        "occupied_slot_count": 68,
+        "occupancy_percent": 70.1,
+        "customer_count": 42
+      },
+      "actual": {
+        "waiting_count": 68,
+        "picked_up_count": 77,
+        "returned_count": 16,
+        "total_parcels": 161,
+        "today_inbound": 1,
+        "overdue_count": 50,
+        "open_exception_count": 6,
+        "exception_count": 13,
+        "enabled_slot_count": 97,
+        "occupied_slot_count": 68,
+        "occupancy_percent": 70.1,
+        "customer_count": 42
+      },
+      "passed": true
+    },
+    {
+      "name": "公司统计 4 列计数与独立 SQL 对照一致",
+      "expected": [
+        {
+          "company_id": 1,
+          "company_name": "测试快递公司1",
+          "inbound_count": 55,
+          "picked_up_count": 26.0,
+          "waiting_count": 24.0,
+          "returned_count": 5.0,
+          "overdue_count": 17.0
+        },
+        {
+          "company_id": 2,
+          "company_name": "测试快递公司2",
+          "inbound_count": 53,
+          "picked_up_count": 26.0,
+          "waiting_count": 22.0,
+          "returned_count": 5.0,
+          "overdue_count": 16.0
+        },
+        {
+          "company_id": 3,
+          "company_name": "测试快递公司3",
+          "inbound_count": 53,
+          "picked_up_count": 25.0,
+          "waiting_count": 22.0,
+          "returned_count": 6.0,
+          "overdue_count": 17.0
+        },
+        {
+          "company_id": 4,
+          "company_name": "测试快递公司4",
+          "inbound_count": 0,
+          "picked_up_count": 0.0,
+          "waiting_count": 0.0,
+          "returned_count": 0.0,
+          "overdue_count": 0.0
+        }
+      ],
+      "actual": [
+        {
+          "company_id": 1,
+          "company_name": "测试快递公司1",
+          "inbound_count": 55,
+          "overdue_count": 17,
+          "picked_up_count": 26,
+          "returned_count": 5,
+          "waiting_count": 24
+        },
+        {
+          "company_id": 2,
+          "company_name": "测试快递公司2",
+          "inbound_count": 53,
+          "overdue_count": 16,
+          "picked_up_count": 26,
+          "returned_count": 5,
+          "waiting_count": 22
+        },
+        {
+          "company_id": 3,
+          "company_name": "测试快递公司3",
+          "inbound_count": 53,
+          "overdue_count": 17,
+          "picked_up_count": 25,
+          "returned_count": 6,
+          "waiting_count": 22
+        },
+        {
+          "company_id": 4,
+          "company_name": "测试快递公司4",
+          "inbound_count": 0,
+          "overdue_count": 0,
+          "picked_up_count": 0,
+          "returned_count": 0,
+          "waiting_count": 0
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "各公司入库合计等于包裹总数",
+      "expected": 161,
+      "actual": 161,
+      "passed": true
+    },
+    {
+      "name": "月度入库/取件按各自时间独立聚合一致",
+      "expected": {
+        "2026-09": {
+          "month": "2026-09",
+          "inbound_count": 16,
+          "pickup_count": 10
+        },
+        "2026-10": {
+          "month": "2026-10",
+          "inbound_count": 52,
+          "pickup_count": 53
+        },
+        "2026-11": {
+          "month": "2026-11",
+          "inbound_count": 22,
+          "pickup_count": 12
+        },
+        "2026-12": {
+          "month": "2026-12",
+          "inbound_count": 71,
+          "pickup_count": 2
+        }
+      },
+      "actual": {
+        "2026-09": {
+          "inbound_count": 16,
+          "month": "2026-09",
+          "pickup_count": 10
+        },
+        "2026-10": {
+          "inbound_count": 52,
+          "month": "2026-10",
+          "pickup_count": 53
+        },
+        "2026-11": {
+          "inbound_count": 22,
+          "month": "2026-11",
+          "pickup_count": 12
+        },
+        "2026-12": {
+          "inbound_count": 71,
+          "month": "2026-12",
+          "pickup_count": 2
+        }
+      },
+      "passed": true
+    },
+    {
+      "name": "区域占用率按启用货位口径与独立 SQL 一致",
+      "expected": [
+        {
+          "area_id": 1,
+          "area_name": "A区",
+          "enabled_slots": 33,
+          "occupied_slots": 30,
+          "occupancy_percent": 90.91
+        },
+        {
+          "area_id": 2,
+          "area_name": "B区",
+          "enabled_slots": 32,
+          "occupied_slots": 32,
+          "occupancy_percent": 100.0
+        },
+        {
+          "area_id": 3,
+          "area_name": "C区",
+          "enabled_slots": 32,
+          "occupied_slots": 6,
+          "occupancy_percent": 18.75
+        }
+      ],
+      "actual": [
+        {
+          "area_id": 1,
+          "area_name": "A区",
+          "enabled_slots": 33,
+          "occupancy_percent": 90.91,
+          "occupied_slots": 30
+        },
+        {
+          "area_id": 2,
+          "area_name": "B区",
+          "enabled_slots": 32,
+          "occupancy_percent": 100.0,
+          "occupied_slots": 32
+        },
+        {
+          "area_id": 3,
+          "area_name": "C区",
+          "enabled_slots": 32,
+          "occupancy_percent": 18.75,
+          "occupied_slots": 6
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "滞留包裹集合/开放异常标记与数据库一致",
+      "expected": {
+        "2": true,
+        "3": true,
+        "4": true,
+        "5": true,
+        "6": true,
+        "7": false,
+        "10": false,
+        "11": false,
+        "12": false,
+        "13": false,
+        "14": false,
+        "15": false,
+        "18": false,
+        "22": false,
+        "23": false,
+        "26": false,
+        "27": false,
+        "28": false,
+        "29": false,
+        "30": false,
+        "31": false,
+        "34": false,
+        "35": false,
+        "36": false,
+        "37": false,
+        "38": false,
+        "39": false,
+        "42": false,
+        "43": false,
+        "44": false,
+        "45": false,
+        "46": false,
+        "47": false,
+        "50": false,
+        "51": false,
+        "52": false,
+        "53": false,
+        "54": false,
+        "55": false,
+        "58": false,
+        "59": false,
+        "60": false,
+        "61": false,
+        "62": false,
+        "63": false,
+        "66": false,
+        "67": false,
+        "68": false,
+        "69": false,
+        "70": false
+      },
+      "actual": {
+        "23": false,
+        "47": false,
+        "7": false,
+        "31": false,
+        "55": false,
+        "15": false,
+        "39": false,
+        "63": false,
+        "22": false,
+        "46": false,
+        "70": false,
+        "6": true,
+        "30": false,
+        "54": false,
+        "14": false,
+        "38": false,
+        "62": false,
+        "45": false,
+        "69": false,
+        "5": true,
+        "29": false,
+        "53": false,
+        "13": false,
+        "37": false,
+        "61": false,
+        "44": false,
+        "68": false,
+        "4": true,
+        "28": false,
+        "52": false,
+        "12": false,
+        "36": false,
+        "60": false,
+        "11": false,
+        "35": false,
+        "59": false,
+        "43": false,
+        "67": false,
+        "3": true,
+        "27": false,
+        "51": false,
+        "10": false,
+        "34": false,
+        "58": false,
+        "18": false,
+        "42": false,
+        "66": false,
+        "2": true,
+        "26": false,
+        "50": false
+      },
+      "passed": true
+    },
+    {
+      "name": "滞留列表每项 overdue_days≥3 且手机号脱敏",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "安全事件按日视图与独立聚合一致",
+      "expected": [
+        {
+          "event_date": "2026-12-16",
+          "login_failures": 10.0,
+          "pickup_verify_failures": 0.0,
+          "permission_denials": 1.0
+        },
+        {
+          "event_date": "2026-12-15",
+          "login_failures": 0.0,
+          "pickup_verify_failures": 10.0,
+          "permission_denials": 8.0
+        },
+        {
+          "event_date": "2026-10-22",
+          "login_failures": 0.0,
+          "pickup_verify_failures": 0.0,
+          "permission_denials": 0.0
+        },
+        {
+          "event_date": "2026-10-21",
+          "login_failures": 0.0,
+          "pickup_verify_failures": 0.0,
+          "permission_denials": 0.0
+        },
+        {
+          "event_date": "2026-10-20",
+          "login_failures": 0.0,
+          "pickup_verify_failures": 0.0,
+          "permission_denials": 0.0
+        },
+        {
+          "event_date": "2026-10-19",
+          "login_failures": 0.0,
+          "pickup_verify_failures": 0.0,
+          "permission_denials": 0.0
+        },
+        {
+          "event_date": "2026-10-18",
+          "login_failures": 0.0,
+          "pickup_verify_failures": 0.0,
+          "permission_denials": 0.0
+        },
+        {
+          "event_date": "2026-10-17",
+          "login_failures": 0.0,
+          "pickup_verify_failures": 0.0,
+          "permission_denials": 0.0
+        }
+      ],
+      "actual": [
+        {
+          "event_date": "2026-12-16",
+          "login_failures": 10,
+          "permission_denials": 1,
+          "pickup_verify_failures": 0
+        },
+        {
+          "event_date": "2026-12-15",
+          "login_failures": 0,
+          "permission_denials": 8,
+          "pickup_verify_failures": 10
+        },
+        {
+          "event_date": "2026-10-22",
+          "login_failures": 0,
+          "permission_denials": 0,
+          "pickup_verify_failures": 0
+        },
+        {
+          "event_date": "2026-10-21",
+          "login_failures": 0,
+          "permission_denials": 0,
+          "pickup_verify_failures": 0
+        },
+        {
+          "event_date": "2026-10-20",
+          "login_failures": 0,
+          "permission_denials": 0,
+          "pickup_verify_failures": 0
+        },
+        {
+          "event_date": "2026-10-19",
+          "login_failures": 0,
+          "permission_denials": 0,
+          "pickup_verify_failures": 0
+        },
+        {
+          "event_date": "2026-10-18",
+          "login_failures": 0,
+          "permission_denials": 0,
+          "pickup_verify_failures": 0
+        },
+        {
+          "event_date": "2026-10-17",
+          "login_failures": 0,
+          "permission_denials": 0,
+          "pickup_verify_failures": 0
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "近 7 天安全汇总与独立 SQL 一致且仅统计失败类",
+      "expected": {
+        "login_failures": 10.0,
+        "pickup_verify_failures": 10.0,
+        "permission_denials": 9.0
+      },
+      "actual": {
+        "login_failures": 10,
+        "permission_denials": 9,
+        "pickup_verify_failures": 10
+      },
+      "passed": true
+    }
+  ]
+}
