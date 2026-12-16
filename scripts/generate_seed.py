@@ -49,7 +49,7 @@ def main() -> None:
         "-- C 联调时用本机 .env 重新生成；不要把演示密文当成生产数据。",
         "-- 仅空业务库可初始化；重复执行会明确拒绝，不会重置现有数据。",
         "BEGIN;",
-        "SET LOCAL TIME ZONE 'Asia/Shanghai';",
+        "SET SESSION TIME ZONE 'Asia/Shanghai';",
         "DO $$ BEGIN IF "
         + " OR ".join(
             f"EXISTS (SELECT 1 FROM {table})"

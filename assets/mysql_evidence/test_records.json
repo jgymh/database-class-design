@@ -1,0 +1,712 @@
+{
+  "dbms": "MySQL 8.0.40",
+  "database": "campus_parcel_mysql_verify",
+  "total": 88,
+  "passed": 88,
+  "records": [
+    {
+      "id": "DEPLOY-EMPTY",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "note": "00→60 从空库执行",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "DEPLOY-00",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "note": "00_schema.sql",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "DEPLOY-10",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "note": "10_constraints.sql",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "DEPLOY-20",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "note": "20_seed.sql",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "DEPLOY-30",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "note": "30_queries.sql",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "DEPLOY-40",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "note": "40_views_indexes.sql",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "DEPLOY-50",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "note": "50_transactions.sql",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "DEPLOY-60",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "note": "60_security.sql",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "ENV-VERSION",
+      "expected": "~8.0",
+      "actual": "8.0.40",
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "ENV-ISOLATION",
+      "expected": "READ-COMMITTED",
+      "actual": "READ-COMMITTED",
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "ENV-CHARSET",
+      "expected": "utf8mb4",
+      "actual": "utf8mb4",
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SCHEMA-TABLES",
+      "expected": 15,
+      "actual": 15,
+      "pass": true,
+      "note": "14 业务与安全表 + audit_chain_seq 序列表",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SCHEMA-VIEWS",
+      "expected": 5,
+      "actual": 5,
+      "pass": true,
+      "note": "4 业务/安全视图 + v_audit_chain_check",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SCHEMA-COLUMNS",
+      "expected": 90,
+      "actual": 90,
+      "pass": true,
+      "note": "87 业务字段 + 3 个 MySQL 生成列",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SCHEMA-ENUM-CHECKS",
+      "expected": 14,
+      "actual": 14,
+      "pass": true,
+      "note": "12 处枚举 CHECK + 2 处一致性/时间 CHECK",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SCHEMA-GENERATED-COLUMNS",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "note": "替代 PG 部分索引的生成列",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SEED-ACCOUNT",
+      "expected": 44,
+      "actual": 44,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SEED-CUSTOMER",
+      "expected": 40,
+      "actual": 40,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SEED-STUDENT_CUSTOMER",
+      "expected": 30,
+      "actual": 30,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SEED-STAFF_CUSTOMER",
+      "expected": 10,
+      "actual": 10,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SEED-EMPLOYEE",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SEED-COURIER_COMPANY",
+      "expected": 4,
+      "actual": 4,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SEED-STORAGE_AREA",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SEED-STORAGE_SLOT",
+      "expected": 100,
+      "actual": 100,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SEED-PARCEL",
+      "expected": 160,
+      "actual": 160,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SEED-PICKUP_RECORD",
+      "expected": 75,
+      "actual": 75,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SEED-EXCEPTION_RECORD",
+      "expected": 12,
+      "actual": 12,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SEED-PARCEL_EVENT",
+      "expected": 268,
+      "actual": 268,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SEED-LOGIN_ATTEMPT",
+      "expected": 20,
+      "actual": 20,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SEED-SECURITY_AUDIT_LOG",
+      "expected": 40,
+      "actual": 40,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SEED-STATUS",
+      "expected": "70/75/15",
+      "actual": "70/75/15",
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SEED-ZERO-USER",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "SEED-EXCEPTION-EVENTS",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q1-EXECUTES",
+      "expected": "~rows",
+      "actual": "70 rows",
+      "pass": true,
+      "note": "导出 Q1_result.csv",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q2-EXECUTES",
+      "expected": "~rows",
+      "actual": "4 rows",
+      "pass": true,
+      "note": "导出 Q2_result.csv",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q3-EXECUTES",
+      "expected": "~rows",
+      "actual": "12 rows",
+      "pass": true,
+      "note": "导出 Q3_result.csv",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q4-EXECUTES",
+      "expected": "~rows",
+      "actual": "4 rows",
+      "pass": true,
+      "note": "导出 Q4_result.csv",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q5-EXECUTES",
+      "expected": "~rows",
+      "actual": "1 rows",
+      "pass": true,
+      "note": "导出 Q5_result.csv",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q6-EXECUTES",
+      "expected": "~rows",
+      "actual": "1 rows",
+      "pass": true,
+      "note": "导出 Q6_result.csv",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q7-EXECUTES",
+      "expected": "~rows",
+      "actual": "1 rows",
+      "pass": true,
+      "note": "导出 Q7_result.csv",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q8-EXECUTES",
+      "expected": "~rows",
+      "actual": "53 rows",
+      "pass": true,
+      "note": "导出 Q8_result.csv",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q9-EXECUTES",
+      "expected": "~rows",
+      "actual": "4 rows",
+      "pass": true,
+      "note": "导出 Q9_result.csv",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q10-EXECUTES",
+      "expected": "~rows",
+      "actual": "38 rows",
+      "pass": true,
+      "note": "导出 Q10_result.csv",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q11-EXECUTES",
+      "expected": "~rows",
+      "actual": "3 rows",
+      "pass": true,
+      "note": "导出 Q11_result.csv",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q12-EXECUTES",
+      "expected": "~rows",
+      "actual": "6 rows",
+      "pass": true,
+      "note": "导出 Q12_result.csv",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q13-EXECUTES",
+      "expected": "~rows",
+      "actual": "1 rows",
+      "pass": true,
+      "note": "导出 Q13_result.csv",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q1-ORACLE",
+      "expected": 70,
+      "actual": 70,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q8-ORACLE",
+      "expected": 53,
+      "actual": 53,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q12-ORACLE",
+      "expected": 6,
+      "actual": 6,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q7-INCLUDES-ZERO-USERS",
+      "expected": 4.0,
+      "actual": 4.0,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q9-INBOUND-TOTAL",
+      "expected": 160,
+      "actual": 160,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "Q13-ON-FAILED-RESULTS",
+      "expected": 3,
+      "actual": 3,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "I-01",
+      "expected": "1062",
+      "actual": "1062",
+      "pass": true,
+      "note": "MySQL errno（PG 版对应 23505/23503/23514）",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "I-02",
+      "expected": "1452",
+      "actual": "1452",
+      "pass": true,
+      "note": "MySQL errno（PG 版对应 23505/23503/23514）",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "I-03",
+      "expected": "3819",
+      "actual": "3819",
+      "pass": true,
+      "note": "MySQL errno（PG 版对应 23505/23503/23514）",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "I-04",
+      "expected": "3819",
+      "actual": "3819",
+      "pass": true,
+      "note": "MySQL errno（PG 版对应 23505/23503/23514）",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "I-05",
+      "expected": "1062",
+      "actual": "1062",
+      "pass": true,
+      "note": "MySQL errno（PG 版对应 23505/23503/23514）",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "I-06",
+      "expected": "1062",
+      "actual": "1062",
+      "pass": true,
+      "note": "MySQL errno（PG 版对应 23505/23503/23514）",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "I-07",
+      "expected": "3819",
+      "actual": "3819",
+      "pass": true,
+      "note": "MySQL errno（PG 版对应 23505/23503/23514）",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "I-08",
+      "expected": "1451",
+      "actual": "1451",
+      "pass": true,
+      "note": "MySQL errno（PG 版对应 23505/23503/23514）",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "I-09",
+      "expected": "1062",
+      "actual": "1062",
+      "pass": true,
+      "note": "MySQL errno（PG 版对应 23505/23503/23514）",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "AUDIT-CHAIN-BASELINE",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "S6-TAMPER-DETECTED",
+      "expected": "~ROW_HASH_MISMATCH",
+      "actual": "ROW_HASH_MISMATCH",
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "S6-RESTORE",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "S6-ANCHOR-LIMITATION",
+      "expected": "documented",
+      "actual": "documented",
+      "pass": true,
+      "note": "仅检查库内现存链，不保证发现尾删或整链重写",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "T-SUCCESS-STATUS",
+      "expected": "PICKED_UP",
+      "actual": "PICKED_UP",
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "T-SUCCESS-RECORD",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "T-SUCCESS-EVENT",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "T-SUCCESS-AUDIT",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "T-AUDIT-AFTER",
+      "expected": 41,
+      "actual": 41,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "T-REPEAT-PICKUP",
+      "expected": "1644",
+      "actual": "1644",
+      "pass": true,
+      "note": "SIGNAL SQLSTATE 45000 / errno 1644：Parcel is not waiting",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "T-ROLLBACK-NO-RESIDUE",
+      "expected": 160,
+      "actual": 160,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:37+08:00"
+    },
+    {
+      "id": "X-A-ONE-SUCCESS",
+      "expected": 1,
+      "actual": 1,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:38+08:00"
+    },
+    {
+      "id": "X-A-SECOND-REJECTED",
+      "expected": "~1644",
+      "actual": "1644: (1644, 'Parcel is not waiting (MySQL errno 3819 analog)') / COMMITTED",
+      "pass": true,
+      "note": "errno 1644 = Parcel is not waiting",
+      "time": "2026-12-16T16:06:38+08:00"
+    },
+    {
+      "id": "X-B-NO-DIRTY-READ",
+      "expected": "WAITING",
+      "actual": "WAITING",
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:39+08:00"
+    },
+    {
+      "id": "X-B-AFTER-ROLLBACK",
+      "expected": "WAITING",
+      "actual": "WAITING",
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:39+08:00"
+    },
+    {
+      "id": "X-C-DEADLOCK",
+      "expected": "~1213",
+      "actual": "{'T2': 'COMMITTED', 'T1': \"1213: (1213, 'Deadlock found when trying to get lock; try restarting transaction')\"}",
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:39+08:00"
+    },
+    {
+      "id": "X-C-ORDERED-RETRY",
+      "expected": "COMMITTED/COMMITTED",
+      "actual": "COMMITTED/COMMITTED",
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:39+08:00"
+    },
+    {
+      "id": "S5-STAFF-CANNOT-UPDATE-AUDIT",
+      "expected": "1044",
+      "actual": "1044",
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:39+08:00"
+    },
+    {
+      "id": "S5-STAFF-CANNOT-DELETE-LOGIN",
+      "expected": "1044",
+      "actual": "1044",
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:39+08:00"
+    },
+    {
+      "id": "S7-CUSTOMER-CANNOT-READ-ACCOUNT",
+      "expected": "1044",
+      "actual": "1044",
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:39+08:00"
+    },
+    {
+      "id": "S7-READER-ONLY-VIEWS",
+      "expected": "1044",
+      "actual": "1044",
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:39+08:00"
+    },
+    {
+      "id": "S7-MASKED-VIEW-OWNER",
+      "expected": 12,
+      "actual": 12,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:39+08:00"
+    },
+    {
+      "id": "S7-VIEW-NO-SECRETS",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:39+08:00"
+    },
+    {
+      "id": "INDEX-PLANS-CAPTURED",
+      "expected": 2,
+      "actual": 2,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:39+08:00"
+    },
+    {
+      "id": "INDEX-NO-SPEED-CLAIM",
+      "expected": "documented",
+      "actual": "documented",
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:39+08:00"
+    },
+    {
+      "id": "REDEPLOY-EMPTY",
+      "expected": 0,
+      "actual": 0,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:41+08:00"
+    },
+    {
+      "id": "REDEPLOY-PARCELS",
+      "expected": 160,
+      "actual": 160,
+      "pass": true,
+      "note": "",
+      "time": "2026-12-16T16:06:41+08:00"
+    }
+  ]
+}

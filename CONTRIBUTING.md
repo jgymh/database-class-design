@@ -30,7 +30,7 @@ main（受保护，只接受 PR）
 
 | type | 用于 | 示例 |
 |---|---|---|
-| `sql` | 建表、约束、查询、视图、索引、权限 | `sql: 新增待取取件码部分唯一索引` |
+| `sql` | 建表、约束、查询、视图、索引、权限 | `sql: 新增待取取件码生成列 + 唯一索引` |
 | `feat` | 后端/前端功能 | `feat(api): 取件核验失败锁定` |
 | `fix` | 修 bug 或口径错误 | `fix: 修正滞留视图的日期比较` |
 | `docs` | 报告、数据字典、契约、图 | `docs: 同步数据字典中的审计表字段` |
@@ -75,7 +75,7 @@ main（受保护，只接受 PR）
 | 前端 | JS `camelCase`，HTML/CSS `kebab-case` | `fetchParcels()`、`parcel-list` |
 | 截图 | `<实验编号>_<简述>.png` | `Q13_安全审计统计.png`、`S2_越权拒绝.png` |
 
-> PostgreSQL 未加引号的标识符会折叠成小写。文档里的 `Parcel`、`OverdueParcelsView` 是概念名，**落库必须 `snake_case`**，不要使用带双引号的驼峰标识符。
+> MySQL 8 未加引号的标识符会折叠成小写。文档里的 `Parcel`、`OverdueParcelsView` 是概念名，**落库必须 `snake_case`**，不要使用带双引号的驼峰标识符。
 
 ## 6. SQL 风格
 
@@ -99,7 +99,7 @@ SELECT
 FROM parcel AS p
 JOIN customer AS c ON c.customer_id = p.customer_id
 WHERE p.status = 'WAITING'
-  AND p.arrived_at < CURRENT_TIMESTAMP - INTERVAL '3 days';
+  AND p.arrived_at < CURRENT_TIMESTAMP - INTERVAL 3 DAY;
 
 CREATE INDEX idx_parcel_status_arrived
     ON parcel (status, arrived_at);
@@ -110,7 +110,7 @@ CREATE INDEX idx_parcel_status_arrived
 - PEP 8；`black`（行长 88）+ `ruff` 格式化与静态检查；函数写类型注解与一行 docstring。
 - 应用工厂 + 蓝图分层：`api/` 只做参数校验与响应，`services/` 放业务规则与事务，`db/` 放连接与 SQL。
 - **所有 SQL 参数化**，禁止 f-string / `+` 拼接；数据库错误不原样返回前端。
-- 配置只从环境变量读取；`current_setting` 类会话变量由后端 `SET LOCAL` 写入，不接收前端传入的用户编号。
+- 配置只从环境变量读取；`current_setting` 类会话变量由后端 `SET @current_customer_id` 写入，不接收前端传入的用户编号。
 - 单元测试放 `backend/tests/`，命名 `test_<模块>_<场景>.py`。
 
 ```python
@@ -177,7 +177,7 @@ PICKUP_CODE_AES_KEY=replace_with_random_string
 black --check backend/
 ruff check backend/
 python -m pytest backend/tests -q
-psql -d campus_parcel -f sql/00_schema.sql   # 空库回归：按顺序跑完 sql/
+mysql campus_parcel < sql/00_schema.sql   # 空库回归：按顺序跑完 sql/
 python scripts/verify_audit_chain.py         # 哈希链完整性校验
 ```
 

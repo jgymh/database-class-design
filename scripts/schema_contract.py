@@ -1,4 +1,4 @@
-"""依据 A 的数据字典和冻结契约检查实际 PostgreSQL 对象。"""
+"""依据 A 的数据字典和冻结契约检查实际 MySQL 8 对象。"""
 
 import re
 
@@ -34,17 +34,17 @@ def dictionary_tables() -> dict:
 
 
 def normalized_type(type_name: str) -> str:
-    """把 PostgreSQL 类型别名转为数据字典的表示。"""
+    """把 MySQL 8 类型别名转为数据字典的表示。"""
     return (
         type_name.replace("character varying", "VARCHAR")
         .replace("character", "CHAR")
-        .replace("timestamp with time zone", "TIMESTAMPTZ")
+        .replace("timestamp with time zone", "DATETIME(6)")
         .upper()
     )
 
 
 def assert_schema(conn: psycopg.Connection, *, indexes: bool = True) -> dict:
-    """检查字段、键、删除策略、枚举及三类条件唯一索引；漂移时停止。"""
+    """检查字段、键、删除策略、枚举及三类生成列 + 唯一索引；漂移时停止。"""
     tables = dictionary_tables()
     issues = []
     constraints = conn.execute(
@@ -178,7 +178,7 @@ def assert_schema(conn: psycopg.Connection, *, indexes: bool = True) -> dict:
                 and set(re.findall(r"'([^']+)'", r[3])) == {value}
                 for r in actual_indexes
             ):
-                issues.append(f"{name}: 条件唯一索引不符合字典")
+                issues.append(f"{name}: 生成列 + 唯一索引不符合字典")
     if issues:
         raise ValueError("数据库与冻结资料不一致：" + "；".join(issues))
     return dict(

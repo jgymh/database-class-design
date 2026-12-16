@@ -1,0 +1,180 @@
+{
+  "deploy": [
+    {
+      "file": "00_schema.sql",
+      "errors": []
+    },
+    {
+      "file": "10_constraints.sql",
+      "errors": []
+    },
+    {
+      "file": "20_seed.sql",
+      "errors": []
+    },
+    {
+      "file": "30_queries.sql",
+      "errors": []
+    },
+    {
+      "file": "40_views_indexes.sql",
+      "errors": []
+    },
+    {
+      "file": "50_transactions.sql",
+      "errors": []
+    },
+    {
+      "file": "60_security.sql",
+      "errors": []
+    }
+  ],
+  "redeploy": [
+    {
+      "file": "00_schema.sql",
+      "errors": []
+    },
+    {
+      "file": "10_constraints.sql",
+      "errors": []
+    },
+    {
+      "file": "20_seed.sql",
+      "errors": []
+    },
+    {
+      "file": "30_queries.sql",
+      "errors": []
+    },
+    {
+      "file": "40_views_indexes.sql",
+      "errors": []
+    },
+    {
+      "file": "50_transactions.sql",
+      "errors": []
+    },
+    {
+      "file": "60_security.sql",
+      "errors": []
+    }
+  ],
+  "csv_exports": {
+    "Q1": {
+      "rows": 70,
+      "columns": [
+        "parcel_id",
+        "company_id",
+        "tracking_no",
+        "customer_id",
+        "area_id",
+        "slot_no",
+        "arrived_at"
+      ]
+    },
+    "Q2": {
+      "rows": 4,
+      "columns": [
+        "parcel_id",
+        "company_name",
+        "tracking_no",
+        "name",
+        "status"
+      ]
+    },
+    "Q3": {
+      "rows": 12,
+      "columns": [
+        "parcel_id",
+        "tracking_no",
+        "status",
+        "arrived_at",
+        "picked_up_at"
+      ]
+    },
+    "Q4": {
+      "rows": 4,
+      "columns": [
+        "company_id",
+        "company_name",
+        "inbound_count"
+      ]
+    },
+    "Q5": {
+      "rows": 1,
+      "columns": [
+        "customer_id",
+        "name",
+        "parcel_count"
+      ]
+    },
+    "Q6": {
+      "rows": 1,
+      "columns": [
+        "company_id",
+        "company_name"
+      ]
+    },
+    "Q7": {
+      "rows": 1,
+      "columns": [
+        "customer_id",
+        "name",
+        "parcel_count"
+      ]
+    },
+    "Q8": {
+      "rows": 53,
+      "columns": [
+        "parcel_id",
+        "company_name",
+        "tracking_no",
+        "name",
+        "arrived_at"
+      ]
+    },
+    "Q9": {
+      "rows": 4,
+      "columns": [
+        "month",
+        "inbound_count",
+        "pickup_count"
+      ]
+    },
+    "Q10": {
+      "rows": 38,
+      "columns": [
+        "customer_id",
+        "name"
+      ]
+    },
+    "Q11": {
+      "rows": 3,
+      "columns": [
+        "area_id",
+        "area_name",
+        "enabled_slots",
+        "occupied_slots",
+        "occupancy_percent"
+      ]
+    },
+    "Q12": {
+      "rows": 6,
+      "columns": [
+        "parcel_id",
+        "tracking_no",
+        "exception_type",
+        "description",
+        "reported_at"
+      ]
+    },
+    "Q13": {
+      "rows": 1,
+      "columns": [
+        "login_failures",
+        "pickup_verify_failures",
+        "permission_denials"
+      ]
+    }
+  }
+}
