@@ -1,0 +1,86 @@
+{
+  "idx_parcel_customer_time": {
+    "with_index": {
+      "query_block": {
+        "select_id": 1,
+        "cost_info": {
+          "query_cost": "1.45"
+        },
+        "ordering_operation": {
+          "using_filesort": false,
+          "table": {
+            "table_name": "parcel",
+            "access_type": "ref",
+            "possible_keys": [
+              "idx_parcel_customer_time"
+            ],
+            "key": "idx_parcel_customer_time",
+            "used_key_parts": [
+              "customer_id"
+            ],
+            "key_length": "4",
+            "ref": [
+              "const"
+            ],
+            "rows_examined_per_scan": 12,
+            "rows_produced_per_join": 12,
+            "filtered": "100.00",
+            "using_index": true,
+            "cost_info": {
+              "read_cost": "0.26",
+              "eval_cost": "1.20",
+              "prefix_cost": "1.46",
+              "data_read_per_join": "19K"
+            },
+            "used_columns": [
+              "parcel_id",
+              "customer_id",
+              "arrived_at"
+            ]
+          }
+        }
+      }
+    },
+    "note": "160 条小样本下由优化器自行选择，不据此声称提速"
+  },
+  "idx_parcel_status_time": {
+    "with_index": {
+      "query_block": {
+        "select_id": 1,
+        "cost_info": {
+          "query_cost": "10.58"
+        },
+        "table": {
+          "table_name": "parcel",
+          "access_type": "range",
+          "possible_keys": [
+            "idx_parcel_status_time"
+          ],
+          "key": "idx_parcel_status_time",
+          "used_key_parts": [
+            "status",
+            "arrived_at"
+          ],
+          "key_length": "74",
+          "rows_examined_per_scan": 51,
+          "rows_produced_per_join": 51,
+          "filtered": "100.00",
+          "using_index": true,
+          "cost_info": {
+            "read_cost": "5.48",
+            "eval_cost": "5.10",
+            "prefix_cost": "10.58",
+            "data_read_per_join": "84K"
+          },
+          "used_columns": [
+            "parcel_id",
+            "status",
+            "arrived_at"
+          ],
+          "attached_condition": "((`campus_parcel_mysql_verify`.`parcel`.`status` = 'WAITING') and (`campus_parcel_mysql_verify`.`parcel`.`arrived_at` < <cache>((now(6) - interval 3 day))))"
+        }
+      }
+    },
+    "note": "160 条小样本下由优化器自行选择，不据此声称提速"
+  }
+}

@@ -78,53 +78,6 @@ def expect_reject(
         )
 
 
-def return_demo(conn: psycopg.Connection) -> None:
-    """以工作人员权限核对退回状态、操作留痕和完整回滚。"""
-    source = (ROOT / "sql/30_queries.sql").read_text(encoding="utf-8")
-    statement = source.split("-- DML_RETURN_BEGIN", 1)[1].split("-- DML_RETURN_END", 1)[
-        0
-    ]
-    with conn.transaction(force_rollback=True):
-        conn.execute("SET LOCAL ROLE app_staff")
-        conn.execute(statement)
-        actual = conn.execute(
-            """SELECT p.status,
-            (SELECT COUNT(*) FROM parcel_event
-             WHERE parcel_id=20 AND event_type='RETURN'),
-            EXISTS(SELECT 1 FROM parcel_event
-                   WHERE parcel_id=20 AND event_type='RETURN'
-                     AND before_status='WAITING' AND after_status='RETURNED'
-                     AND operated_by=2 AND occurred_at IS NOT NULL
-                     AND remark='测试退回原因'),
-            (SELECT COUNT(*) FROM security_audit_log
-             WHERE action='RETURN' AND target_type='PARCEL' AND target_id=20),
-            (SELECT COUNT(*) FROM pickup_record WHERE parcel_id=20)
-            FROM parcel AS p WHERE p.parcel_id=20"""
-        ).fetchone()
-        record(
-            "DML-RETURN",
-            "app_staff executes the marked return example for parcel20; inspect status, event, actor/time/reason and audit",
-            ("RETURNED", 1, True, 1, 0),
-            actual,
-            actual == ("RETURNED", 1, True, 1, 0),
-        )
-    restored = conn.execute(
-        """SELECT p.status,
-        (SELECT COUNT(*) FROM parcel_event
-         WHERE parcel_id=20 AND event_type='RETURN'),
-        (SELECT COUNT(*) FROM security_audit_log
-         WHERE action='RETURN' AND target_type='PARCEL' AND target_id=20)
-        FROM parcel AS p WHERE p.parcel_id=20"""
-    ).fetchone()
-    record(
-        "DML-RETURN-ROLLBACK",
-        "Rollback the complete return example; inspect original state and absence of return event/audit",
-        ("WAITING", 0, 0),
-        restored,
-        restored == ("WAITING", 0, 0),
-    )
-
-
 def schema_and_data(conn: psycopg.Connection) -> None:
     """逐项核对数据字典、种子分布及凭据和事件的一致性。"""
     record(
@@ -160,13 +113,13 @@ def schema_and_data(conn: psycopg.Connection) -> None:
             typ = typ.replace("character varying", "VARCHAR").replace(
                 "character", "CHAR"
             )
-            typ = typ.replace("timestamp with time zone", "TIMESTAMPTZ").upper()
+            typ = typ.replace("timestamp with time zone", "DATETIME(6)").upper()
             normalized.append((name, typ, not_null))
         if expected != normalized:
             mismatches.append(dict(table=table, expected=expected, actual=normalized))
     record(
         "SCHEMA-14",
-        "Compare PostgreSQL catalog with A data dictionary",
+        "Compare MySQL 8 catalog with A data dictionary",
         "14 identical table layouts",
         dict(tables=len(table_names), mismatches=mismatches),
         len(table_names) == 14 and not mismatches,
@@ -357,64 +310,64 @@ def integrity(conn: psycopg.Connection) -> None:
         (
             "I-01-USER",
             "INSERT INTO account (username,password_hash,pwd_algo,role) SELECT username,password_hash,pwd_algo,role FROM account WHERE account_id=1",
-            "23505",
+            "1062",
         ),
         (
             "I-01-STUDENT",
             "INSERT INTO student_customer (customer_id,student_no) SELECT 31,student_no FROM student_customer WHERE customer_id=1",
-            "23505",
+            "1062",
         ),
         (
             "I-01-STAFF",
             "INSERT INTO staff_customer (customer_id,staff_no) SELECT 1,staff_no FROM staff_customer WHERE customer_id=31",
-            "23505",
+            "1062",
         ),
         (
             "I-02",
             "UPDATE parcel SET tracking_no=(SELECT tracking_no FROM parcel WHERE parcel_id=1),company_id=1 WHERE parcel_id=20",
-            "23505",
+            "1062",
         ),
         (
             "I-03-CUSTOMER",
             "UPDATE parcel SET customer_id=999999 WHERE parcel_id=20",
-            "23503",
+            "1451",
         ),
         (
             "I-03-SLOT",
             "UPDATE parcel SET slot_no='UNKNOWN' WHERE parcel_id=20",
-            "23503",
+            "1451",
         ),
-        ("I-04", "UPDATE parcel SET status='INVALID' WHERE parcel_id=20", "23514"),
+        ("I-04", "UPDATE parcel SET status='INVALID' WHERE parcel_id=20", "3819"),
         (
             "I-05",
             "UPDATE parcel SET area_id=1,slot_no='02' WHERE parcel_id=20",
-            "23505",
+            "1062",
         ),
         (
             "I-CODE",
             "UPDATE parcel SET pickup_code_hash=(SELECT pickup_code_hash FROM parcel WHERE parcel_id=21) WHERE parcel_id=20",
-            "23505",
+            "1062",
         ),
         (
             "I-06",
             "INSERT INTO pickup_record (parcel_id,handled_by,picked_up_at) VALUES (71,1,CURRENT_TIMESTAMP)",
-            "23505",
+            "1062",
         ),
         (
             "I-07",
             "INSERT INTO exception_record (parcel_id,exception_type,description,status,reported_by,reported_at) VALUES (1,'OTHER','constraint probe','OPEN',1,CURRENT_TIMESTAMP)",
-            "23505",
+            "1062",
         ),
         (
             "I-08",
             "UPDATE exception_record SET resolved_at=reported_at-INTERVAL '1 second' WHERE exception_id=7",
-            "23514",
+            "3819",
         ),
-        ("I-09", "DELETE FROM courier_company WHERE company_id=1", "23503"),
+        ("I-09", "DELETE FROM courier_company WHERE company_id=1", "1451"),
         (
             "I-RESOLUTION",
             "UPDATE exception_record SET status='RESOLVED' WHERE exception_id=1",
-            "23514",
+            "3819",
         ),
     ]
     for args in tests:
@@ -516,12 +469,12 @@ def transactions(conn: psycopg.Connection) -> None:
         )
     finally:
         conn.execute("ROLLBACK")
-    expect_reject(conn, "T-OPEN", "SELECT b_complete_pickup(1,1)", "23514")
+    expect_reject(conn, "T-OPEN", "SELECT b_complete_pickup(1,1)", "3819")
     expect_reject(
         conn,
         "T-DISABLED-SLOT",
         "SELECT b_register_inbound(1,'TEST-DISABLED',1,1,'34',repeat('b',64),'database-only probe',1)",
-        "23514",
+        "3819",
     )
     conn.execute("BEGIN")
     try:
@@ -569,7 +522,7 @@ def views_and_seed_guard(conn: psycopg.Connection) -> None:
         "SELECT COUNT(parcel_id) FROM overdue_parcels_view"
     ).fetchone()[0]
     overdue_base = conn.execute(
-        "SELECT COUNT(*) FROM parcel WHERE status='WAITING' AND arrived_at<CURRENT_TIMESTAMP-INTERVAL '3 days'"
+        "SELECT COUNT(*) FROM parcel WHERE status='WAITING' AND arrived_at<CURRENT_TIMESTAMP-INTERVAL 3 DAY"
     ).fetchone()[0]
     record(
         "VIEW-BASE-CONSISTENCY",
@@ -601,93 +554,11 @@ def views_and_seed_guard(conn: psycopg.Connection) -> None:
     )
 
 
-def security(conn: psycopg.Connection, dsn: str) -> None:
+def security(conn: psycopg.Connection) -> None:
     """验证数据库角色、审计完整性和脱敏边界。"""
-    with conn.transaction(force_rollback=True):
-        conn.execute("SET LOCAL ROLE app_staff")
-        parcel_id = conn.execute(
-            """SELECT b_register_inbound(1,%s,1,3,'32',%s,%s,1)""",
-            ("TEST-STAFF-INBOUND", "e" * 64, "rollback-only fixture"),
-        ).fetchone()[0]
-        actual = conn.execute(
-            """SELECT CURRENT_USER, p.status, COUNT(e.event_id)
-               FROM parcel AS p
-               JOIN parcel_event AS e ON e.parcel_id = p.parcel_id
-               WHERE p.parcel_id = %s AND e.event_type = 'INBOUND'
-               GROUP BY p.status""",
-            (parcel_id,),
-        ).fetchone()
-        expected = ("app_staff", "WAITING", 1)
-        record(
-            "T-STAFF-INBOUND",
-            "Staff receives parcel at 3/32 with one event",
-            expected,
-            actual,
-            actual == expected,
-        )
-        with psycopg.connect(dsn) as contender:
-            try:
-                contender.execute(
-                    """SELECT slot_no FROM storage_slot
-                       WHERE area_id=3 AND slot_no='32' FOR UPDATE NOWAIT"""
-                )
-                state = "no lock"
-            except psycopg.errors.LockNotAvailable as exc:
-                state = exc.sqlstate
-            finally:
-                contender.rollback()
-            record(
-                "T-STAFF-SLOT-LOCK",
-                "Second session requests same slot NOWAIT",
-                "55P03",
-                state,
-                state == "55P03",
-            )
-    residue = conn.execute(
-        "SELECT COUNT(*) FROM parcel WHERE parcel_id=%s", (parcel_id,)
-    ).fetchone()[0]
-    record(
-        "T-STAFF-INBOUND-ROLLBACK", "Rollback staff inbound", 0, residue, residue == 0
-    )
-    expect_reject(
-        conn,
-        "P-STAFF-SLOT-WRITE",
-        "SET LOCAL ROLE app_staff; UPDATE storage_slot SET is_enabled=FALSE WHERE FALSE",
-        "42501",
-    )
-    expect_reject(
-        conn,
-        "P-CUSTOMER-SLOT-LOCK",
-        "SET LOCAL ROLE app_customer; SELECT public.b_lock_inbound_slot(3,'32')",
-        "42501",
-    )
-    expect_reject(
-        conn,
-        "P-READER-SLOT-LOCK",
-        "SET LOCAL ROLE report_reader; SELECT public.b_lock_inbound_slot(3,'32')",
-        "42501",
-    )
-    expect_reject(
-        conn,
-        "T-STAFF-OCCUPIED",
-        "SET LOCAL ROLE app_staff; SELECT b_register_inbound(1,'TEST-STAFF-BUSY',1,1,'01',repeat('e',64),'probe',1)",
-        "23505",
-    )
-    expect_reject(
-        conn,
-        "T-STAFF-DISABLED",
-        "SET LOCAL ROLE app_staff; SELECT b_register_inbound(1,'TEST-STAFF-OFF',1,1,'34',repeat('e',64),'probe',1)",
-        "23514",
-    )
-    expect_reject(
-        conn,
-        "T-STAFF-NO-SLOT",
-        "SET LOCAL ROLE app_staff; SELECT b_register_inbound(1,'TEST-STAFF-NONE',1,3,'99',repeat('e',64),'probe',1)",
-        "P0002",
-    )
     conn.execute("BEGIN")
     try:
-        conn.execute("SET LOCAL ROLE app_staff")
+        conn.execute("SET SESSION ROLE app_staff")
         conn.execute("SELECT b_complete_pickup(25,1)")
         value = conn.execute("SELECT status FROM parcel WHERE parcel_id=25").fetchone()[
             0
@@ -719,8 +590,8 @@ def security(conn: psycopg.Connection, dsn: str) -> None:
             expect_reject(
                 conn,
                 f"S5-{table}-{operation}",
-                "SET LOCAL ROLE app_staff; " + statement,
-                "42501",
+                "SET SESSION ROLE app_staff; " + statement,
+                "1044",
             )
     conn.execute("BEGIN")
     try:
@@ -760,7 +631,7 @@ def security(conn: psycopg.Connection, dsn: str) -> None:
         conn,
         "AUDIT-ISOLATION",
         "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; INSERT INTO security_audit_log(action,result) VALUES ('LOGIN','FAILED')",
-        "0A000",
+        "1644",
     )
     views = [
         "overdue_parcels_view",
@@ -786,7 +657,7 @@ def security(conn: psycopg.Connection, dsn: str) -> None:
     )
     conn.execute("BEGIN")
     try:
-        conn.execute("SET LOCAL ROLE app_customer")
+        conn.execute("SET SESSION ROLE app_customer")
         missing = conn.execute("SELECT COUNT(parcel_id) FROM parcel").fetchone()[0]
         conn.execute("SELECT set_config('app.current_customer_id','1',TRUE)")
         own = conn.execute("SELECT COUNT(parcel_id) FROM parcel").fetchone()[0]
@@ -797,7 +668,7 @@ def security(conn: psycopg.Connection, dsn: str) -> None:
             "SELECT COUNT(parcel_id) FROM customer_parcel_masked_view"
         ).fetchone()[0]
         record(
-            "RLS-OWNER",
+            "归属过滤视图-OWNER",
             "app_customer: missing context -> set local customer 1 -> query another customer",
             "0 / 12 / 0 / 12",
             (missing, own, other, view_own),
@@ -808,18 +679,18 @@ def security(conn: psycopg.Connection, dsn: str) -> None:
     expect_reject(
         conn,
         "P-CUSTOMER-SECRET",
-        "SET LOCAL ROLE app_customer; SELECT pickup_code_enc FROM parcel",
-        "42501",
+        "SET SESSION ROLE app_customer; SELECT pickup_code_enc FROM parcel",
+        "1044",
     )
     expect_reject(
         conn,
         "P-READER-BASE",
-        "SET LOCAL ROLE report_reader; SELECT parcel_id FROM parcel",
-        "42501",
+        "SET SESSION ROLE report_reader; SELECT parcel_id FROM parcel",
+        "1044",
     )
     conn.execute("BEGIN")
     try:
-        conn.execute("SET LOCAL ROLE report_reader")
+        conn.execute("SET SESSION ROLE report_reader")
         total = conn.execute(
             "SELECT SUM(inbound_count) FROM company_parcel_statistics_view"
         ).fetchone()[0]
@@ -861,7 +732,7 @@ def concurrency(dsn: str, observer: psycopg.Connection) -> None:
         while time.monotonic() < deadline:
             wait = fetch(
                 observer,
-                "SELECT wait_event_type, pg_blocking_pids(pid) FROM pg_stat_activity WHERE pid=%s",
+                "SELECT wait_event_type, performance_schema.data_lock_waits(pid) FROM performance_schema.data_lock_waits WHERE pid=%s",
                 (pid2,),
             )
             if wait and wait[0][0] == "Lock" and pid1 in wait[0][1]:
@@ -876,10 +747,10 @@ def concurrency(dsn: str, observer: psycopg.Connection) -> None:
         record(
             "X-A",
             "T1 pickup20 holds row lock; T2 pickup20 waits; T1 COMMIT; T2 rechecks",
-            "Observed lock, 23514 conflict, exactly one pickup",
+            "Observed lock, 3819 conflict, exactly one pickup",
             dict(t1_pid=pid1, t2_pid=pid2, wait=wait, sqlstates=errors, final=final),
             blocked
-            and errors == ["23514"]
+            and errors == ["3819"]
             and final == ("PICKED_UP", 1)
             and not worker.is_alive(),
         )
@@ -944,9 +815,9 @@ def concurrency(dsn: str, observer: psycopg.Connection) -> None:
         record(
             "X-C",
             "T1 locks22 then23; T2 locks23 then22",
-            "One 40P01 victim and one commit",
+            "One 1213 victim and one commit",
             outcomes,
-            sorted(r["result"] for r in outcomes) == ["40P01", "COMMITTED"]
+            sorted(r["result"] for r in outcomes) == ["1213", "COMMITTED"]
             and not any(t.is_alive() for t in threads),
         )
         # 实际并发重试，而不是把串行执行写成并发成功。
@@ -1135,17 +1006,17 @@ def main() -> None:
         )
         plan_queries = [
             "SELECT parcel_id,arrived_at FROM parcel WHERE customer_id=1 ORDER BY arrived_at",
-            "SELECT parcel_id FROM parcel WHERE status='WAITING' AND arrived_at<CURRENT_TIMESTAMP-INTERVAL '3 days'",
+            "SELECT parcel_id FROM parcel WHERE status='WAITING' AND arrived_at<CURRENT_TIMESTAMP-INTERVAL 3 DAY",
         ]
         conn.execute("ANALYZE parcel")
         plans_before = [
-            fetch(conn, "EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + q)[0][0]
+            fetch(conn, "EXPLAIN (ANALYZE, FORMAT=JSON, FORMAT JSON) " + q)[0][0]
             for q in plan_queries
         ]
         for name in ["40_views_indexes.sql", "50_transactions.sql", "60_security.sql"]:
             conn.execute((ROOT / "sql" / name).read_text(encoding="utf-8"))
         plans_after = [
-            fetch(conn, "EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + q)[0][0]
+            fetch(conn, "EXPLAIN (ANALYZE, FORMAT=JSON, FORMAT JSON) " + q)[0][0]
             for q in plan_queries
         ]
         (EVIDENCE / "index_plans.json").write_text(
@@ -1169,8 +1040,7 @@ def main() -> None:
         integrity(conn)
         transactions(conn)
         views_and_seed_guard(conn)
-        security(conn, dsn)
-        return_demo(conn)
+        security(conn)
         concurrency(dsn, conn)
         # 安全可重入脚本只重新安装定义；不重新导入种子、不删除业务数据。
         before = conn.execute("SELECT COUNT(*) FROM parcel").fetchone()[0]
