@@ -1,0 +1,39 @@
+{
+  "checked_at": "2026-12-15T21:24:51.589126+08:00",
+  "database": "campus_parcel_b_verify_gui_20261215",
+  "schema_review": {
+    "tables": 14,
+    "columns": 87,
+    "enum_checks": 12,
+    "issues": []
+  },
+  "table_names": [
+    "account",
+    "courier_company",
+    "customer",
+    "employee",
+    "exception_record",
+    "login_attempt",
+    "parcel",
+    "parcel_event",
+    "pickup_record",
+    "security_audit_log",
+    "staff_customer",
+    "storage_area",
+    "storage_slot",
+    "student_customer"
+  ],
+  "other_open_transactions": 0,
+  "source_sha256": {
+    "docs/contract.md": "2787cee06702b61a62b4ffc4dcd7ccf3767c00c622cf2f6b01f3346aefbd1bbe",
+    "docs/03_关系模式与规范化分析.md": "d63da8e38548a0c4d714ae0d99ebc88c72fe24c7174124ba292bb18918d81151",
+    "docs/04_数据字典.md": "cb25654a9ee6274eb7c6c907ae81f36152e22fc0f50d536277458bbfd8a3c8b8",
+    "sql/00_schema.sql": "7ef13af40e5c55d8db936044e45d50036fc4a98d5d7d0a4e6a4f3a67c11c06ef",
+    "sql/10_constraints.sql": "e2f872dc32f3f6f065b169c3272f4fc1e8f0ccfcbed1b99e6ed780878de79773"
+  },
+  "application_source_files": 0,
+  "limitations": [
+    "Customer total/disjoint subtype creation requires trusted backend transaction as agreed",
+    "Application endpoints and final report not available for integration or final chapter review"
+  ]
+}

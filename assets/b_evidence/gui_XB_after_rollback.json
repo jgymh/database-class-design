@@ -1,0 +1,9 @@
+{
+  "database": "campus_parcel_b_verify_gui_20261215",
+  "observed_at": "2026-12-15T20:30:51.605693+08:00",
+  "session_a_pid": 193780,
+  "session_b_pid": 191952,
+  "a_rolled_back": true,
+  "parcel_31_status": "WAITING",
+  "source": "Explicit ROLLBACK in original DBeaver A; original B executed phase2 against its saved before-reading table; screenshot pending"
+}

@@ -54,6 +54,9 @@ GRANT SELECT ON overdue_parcels_view, company_parcel_statistics_view,
 GRANT SELECT ON company_parcel_statistics_view, security_event_statistics_view TO report_reader;
 
 -- 默认函数权限需显式收回，否则函数会被 PUBLIC 执行。
+REVOKE ALL ON FUNCTION public.b_lock_inbound_slot(INTEGER, TEXT)
+    FROM PUBLIC, app_customer, report_reader;
+GRANT EXECUTE ON FUNCTION public.b_lock_inbound_slot(INTEGER, TEXT) TO app_staff;
 REVOKE ALL ON FUNCTION b_complete_pickup(INTEGER, INTEGER) FROM PUBLIC;
 REVOKE ALL ON FUNCTION b_register_inbound(INTEGER, TEXT, INTEGER, INTEGER, TEXT, TEXT, TEXT, INTEGER) FROM PUBLIC;
 REVOKE ALL ON FUNCTION audit_row_hash(public.security_audit_log) FROM PUBLIC;

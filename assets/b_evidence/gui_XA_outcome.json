@@ -1,0 +1,15 @@
+{
+  "database": "campus_parcel_b_verify_gui_20261215",
+  "observed_at": "2026-12-15T20:17:31.328546+08:00",
+  "session_a_pid": 193916,
+  "session_b_pid": 191484,
+  "session_b_observed_sqlstate": "23514",
+  "session_b_message": "Parcel is not waiting",
+  "parcel_id": 30,
+  "status": "PICKED_UP",
+  "pickup_count": 1,
+  "session_b_rollback_pending": false,
+  "source": "DBeaver UI error observed after same physical session A COMMIT; parcel outcome independently verified",
+  "session_a_state_after": "idle",
+  "session_b_state_after": "idle"
+}

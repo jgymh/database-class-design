@@ -1,0 +1,22 @@
+{
+  "database": "campus_parcel_b_verify_gui_20261215",
+  "recorded_at": "2026-12-15T20:06:40.483408+08:00",
+  "source": "Independent psycopg re-execution supplement for clipped screenshot estimates; not extracted from screenshot",
+  "query": "SELECT parcel_id, arrived_at FROM parcel WHERE customer_id = 1 ORDER BY arrived_at",
+  "index_name": "idx_parcel_customer_time",
+  "index_definition": "CREATE INDEX idx_parcel_customer_time ON public.parcel USING btree (customer_id, arrived_at)",
+  "without_index": [
+    "Sort  (cost=7.22..7.25 rows=12 width=12)",
+    "  Sort Key: arrived_at",
+    "  ->  Seq Scan on parcel  (cost=0.00..7.00 rows=12 width=12)",
+    "        Filter: (customer_id = 1)"
+  ],
+  "with_index": [
+    "Sort  (cost=7.22..7.25 rows=12 width=12)",
+    "  Sort Key: arrived_at",
+    "  ->  Seq Scan on parcel  (cost=0.00..7.00 rows=12 width=12)",
+    "        Filter: (customer_id = 1)"
+  ],
+  "index_restored": true,
+  "observation": "Both plans use sequential scan and sort on 160-row sample; EXPLAIN reports estimates, not measured execution time"
+}

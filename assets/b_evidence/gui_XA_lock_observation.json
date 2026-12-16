@@ -1,0 +1,25 @@
+{
+  "database": "campus_parcel_b_verify_gui_20261215",
+  "observed_at": "2026-12-15T20:15:35.438523+08:00",
+  "source": "Independent observation of two actual DBeaver backend sessions; screenshot pending",
+  "rows": [
+    [
+      "B_XA_A",
+      193916,
+      "idle in transaction",
+      "Client",
+      "ClientRead",
+      []
+    ],
+    [
+      "B_XA_B",
+      191484,
+      "active",
+      "Lock",
+      "transactionid",
+      [
+        193916
+      ]
+    ]
+  ]
+}

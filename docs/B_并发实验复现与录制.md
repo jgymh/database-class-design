@@ -1,6 +1,6 @@
 # B 并发实验复现与录制
 
-三个双会话实验已由 `scripts/validate_b.py` 实际执行，原始会话 PID、阻塞关系、SQLSTATE 和最终结果见 `assets/b_evidence/test_records.json`。本文件提供在 DBeaver 中补录画面的操作顺序，不把已有结果整理图当作现场录屏。
+三个双会话实验已由 `scripts/validate_b.py` 实际执行，原始会话 PID、阻塞关系、SQLSTATE 和最终结果见 `assets/b_evidence/test_records.json`。本文件提供在 DBeaver 中复现的操作顺序。2026-12-15 的双会话现场截图已由用户手工完成，视频素材仍待录制。
 
 ## 准备连接
 
@@ -29,3 +29,10 @@
 ## 与总视频衔接
 
 可将以上片段交给 C，用于 A 总视频脚本的第 16 镜；查询、表数量和公司统计的界面证据可用于第 03、11 镜。第 14 镜的应用账号修改审计被拒绝、第 17 镜的计划对比已有数据库实际输出，但完整系统视频仍由 C 统一录制。画面中不要展示本机 `.env`、口令或取件码密钥。
+
+
+## 2026-12-15 现场批次
+
+X-A的3张、X-B的2张、X-C的2张用户原图已收齐。辅助SQL见scripts/gui/B_GUI_XA_*、B_GUI_XB_*、B_GUI_XC_*；原通用脚本仍在sql/labs。每个阶段保持原物理连接，脚本中的具体PID仅属于本次观测，后续运行应重新获取。X-A使用包裹30并提交一次取件，X-B使用31且回滚，X-C使用32/33。重放X-A需准备新的初始化验证库。
+
+X-C首次死锁A199132/B155488与重试A195140/B189176是不同轮次，先完整结束失败事务，再开始新的完整事务重试。最终观测确认两个重试会话均COMMIT、idle、无未结束事务和阻塞。详见gui_XC_ordered_retry_wait.json、gui_XC_ordered_retry_outcome.json及最终原图。
