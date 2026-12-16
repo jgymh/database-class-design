@@ -25,15 +25,38 @@ repo/
 ├─ .editorconfig / .gitignore / .env.example
 ├─ docs/                  # 契约、需求、ER/EER 源图与 PNG、规范化分析、数据字典、报告骨架、答辩与进度
 ├─ sql/                   # 已就位：00_schema.sql → 60_security.sql + labs/ 双会话脚本
-├─ backend/               # 待 C：Flask 应用工厂、api/、services/、db/、tests/
-├─ frontend/              # 待 C：页面与静态资源
-├─ scripts/               # 已就位：初始化、契约核对、哈希链校验、演示辅助脚本
-└─ assets/                # 已就位：b_evidence/ 下为 B 的查询与验收证据
+├─ backend/               # C：Flask 应用工厂、api/、services/、db/、tests/、requirements*.txt
+├─ frontend/              # C：登录页、用户页、工作人员/管理员工作台与静态资源
+├─ scripts/               # 初始化、契约核对、哈希链校验、演示辅助脚本；setup_app_roles.py、run_c_app_tests.py 为 C 补充
+└─ assets/                # b_evidence/ 为 B 的查询与验收证据；c_evidence/ 为 C 的应用测试日志、记录与页面截图
 ```
 
-## 快速开始（B数据库部分）
+## 快速开始
 
-使用PostgreSQL 17和Python，在仓库根目录的PowerShell中执行。首次建立UTF8空库，连接及密钥填写在本机.env，详见[B数据库实现与交接](docs/B_数据库实现与交接.md)。当前backend、frontend尚无应用实现，后端启动命令待C提交后补充。
+### 应用版（C 全栈，含 B 数据库部署）
+
+前置：PostgreSQL 17 已启动，并已用 `createdb -h localhost -p 5432 -U postgres -E UTF8 -T template0 campus_parcel` 创建空库；在仓库根目录的 PowerShell 中执行，配置项见 `.env.example`（复制为 `.env` 并填写本机值，`.env` 不提交）。详见 [C应用实现与运行说明](docs/C_应用实现与运行说明.md)。
+
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+# 1) 填写 .env：B_DATABASE_URL、DATABASE_URL、APP_DB_PASSWORD（>=12 字符）、SECRET_KEY（>=16 字符）、
+#    PICKUP_CODE_HMAC_KEY / PICKUP_CODE_AES_KEY（各 64 位十六进制）、SEED_PASSWORD（>=16 字符）
+# 2) 生成虚构种子与演示账号口令摘要，按 00—60 部署，再部署应用最小权限角色并启动
+.\.venv\Scripts\python.exe scripts\generate_seed.py
+.\.venv\Scripts\python.exe scripts\run_b.py
+.\.venv\Scripts\python.exe scripts\setup_app_roles.py
+.\.venv\Scripts\python.exe -m backend.run
+# 3) 浏览器打开 http://127.0.0.1:5000/ 登录
+#    演示账号：test_customer_01..40（CUSTOMER）、test_employee_01..03（STAFF）、test_employee_04（ADMIN），
+#    口令均为 .env 中的 SEED_PASSWORD。用户页 /customer.html，工作人员/管理员工作台 /staff.html。
+# 4) 测试：单元测试 pytest backend\tests；20 项应用验收与证据生成 scripts\run_c_app_tests.py
+~~~
+
+注意：`generate_seed.py` 会用本机密钥重写 `sql/20_seed.sql`，提交前请用 `git checkout -- sql/20_seed.sql` 恢复跟踪版本；`run_b.py` 拒绝在非空库重复导入种子，需重来时新建空库并修改 `.env` 库名。`run_c_app_tests.py` 只操作独立测试库 `campus_parcel_c_apptest`，不影响开发库。
+
+### B 数据库部分（单独验证）
 
 ~~~powershell
 python -m venv .venv
@@ -70,7 +93,7 @@ run_b.py按00—60编号部署，只执行30的查询段；可回滚DML另在虚
 |---|---|
 | `docs/校园快递站包裹管理系统_设计思路.md` | 总体方案 23 节（含网络安全、三人分工、仓库协作规范） |
 | `docs/样例与要求.txt` | 课程设计样例与评分标准 |
-| `docs/contract.md` | **唯一契约**：表名、状态枚举、接口格式、错误码、脚本顺序；已冻结 v1.0 |
+| `docs/contract.md` | **唯一契约**：表名、状态枚举、接口格式、错误码、脚本顺序；v1.1 已补全第 5 节接口清单 |
 | `CONTRIBUTING.md` | 统一代码风格、分支、提交、评审与安全红线 |
 | `docs/课程设计_分工与设计思路_组员版.docx` / `.md` | 发给组员的一体化文件（分工 + 设计思路全文） |
 
@@ -112,11 +135,25 @@ run_b.py按00—60编号部署，只执行30的查询段；可回滚DML另在虚
 | docs/B_应用联调交接清单.md、docs/B_答辩与录制提词.md | C接入约定、待联调项和B讲解素材 |
 | `scripts/` | 部署、字典契约核对、验证、哈希链校验与证据渲染脚本 |
 
-### 当前进度（更新至 2026-12-15）
+### C 应用交付（待评审合并）
+
+| 文件 / 目录 | 内容 |
+|---|---|
+| `backend/` | Flask 应用工厂、认证/会话/CSRF、包裹入库/检索/取件核验/退回/异常、统计、基础数据维护、审计与哈希链校验、`tests/` 21 项单元测试、`requirements*.txt` |
+| `frontend/` | 登录页、用户页（本人包裹与取件码）、工作人员/管理员工作台（入库、检索、取件、退回、异常、统计、基础数据、审计），同源 CSP 兼容 |
+| `scripts/setup_app_roles.py` | 幂等创建管理员组 `app_admin` 与登录角色 `parcel_app` 并授权（不改 B 的 `sql/00—60`） |
+| `scripts/run_c_app_tests.py` | 自动重建独立测试库并执行 20 项应用验收（F-01—F-10、T-03、P-01—P-04、S1—S4、S7），生成证据 |
+| `assets/c_evidence/` | `应用测试记录.md`、`app_test_records.json`、`logs/<用例>.json`（20 份）、`screenshots/`（18 张关键页面） |
+| `docs/C_应用实现与运行说明.md` | 分层架构、安全实现、演示账号生成、首次初始化与启动、测试命令、已知限制 |
+| `docs/C_测试记录与证据对照.md` | 20 项用例逐项对照、S1—S7 归属、关键截图清单、与 B 核对事项、复跑方法 |
+
+最近结果：单元测试 21/21 通过；应用验收 20/20 通过（188 条断言，运行编号 `20261216-163657`）。
+
+### 当前进度（更新至 2026-12-16）
 
 - **A**：建模与安全分析文档已定稿；`05` 声明表的 B 侧项已按归档证据填写，报告正文与测试记录汇总待收口。
 - **B**：首轮75项版本经PR #1合并main；本轮修复入库权限、补齐退回事务示例及正式交付文档，最新86/86通过，经[PR #3](https://github.com/jgymh/database-class-design/pull/3)评审，尚未合并。详见[B职责验收清单](docs/B_职责逐项验收清单.md)。
-- **C**：backend、frontend、S1—S4与S7接口证据、正式演示视频尚未提交。B的实际接口联调、最终图/表/DDL/接口核对及外部PR评审仍需团队材料和参与。
+- **C**：`backend/`、`frontend/`、`docs/contract.md` v1.1 接口清单、20 项应用测试记录与证据（S1—S4、S7 接口侧）、关键页面截图及运行说明已在分支 `feature/c-app` 完成，待评审合并；正式演示视频尚未录制。
 - 详见 `docs/A_收口进度与素材对照.md`，以及 `docs/进度检查清单.md` 的勾验状态。
 
 > 报告口径红线（见 `docs/B_数据库实现与交接.md`）：哈希链不能写成「任意删除都一定能检测」或「不可抵赖」；160 条数据下 EXPLAIN 仍为顺序扫描，不得声称提速；Q13 的安全审计只是初始化样例，不代表通过应用层攻击测试；S1/S2/S3/S4 与 S7 接口响应必须由 C 完成，数据库角色测试不能替代。
