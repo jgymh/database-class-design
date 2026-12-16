@@ -140,7 +140,7 @@ B 的 MySQL 8 部署、验证脚本与证据见 `docs/MySQL8_迁移说明.md` �
 | `.env.example` | MySQL 8 连接与运行配置样例（无真实密钥） |
 | `scripts/setup_app_roles.py` | 幂等创建/更新 `app_customer`、`app_staff`、`report_reader`、`app_admin` 四个 MySQL 应用账号并按实际目标库授权（不改 B 的 `sql/00—60`） |
 | `scripts/run_c_app_tests.py` | 自动重建独立 MySQL 测试库并执行 20 项应用验收（F-01—F-10、T-03、P-01—P-04、S1—S4、S7），生成证据 |
-| `assets/c_evidence/` | `应用测试记录.md`、`app_test_records.json`、`logs/<用例>.json`（20 份，MySQL 8 实测）、`screenshots/`（18 张关键页面截图，界面代码未变的前期联调阶段采集） |
+| `assets/c_evidence/` | `应用测试记录.md`、`app_test_records.json`、`logs/<用例>.json`（20 份，MySQL 8 实测）、`screenshots/`（18 张关键页面截图，2026-12-16 在 MySQL 8.0.40 环境由真实浏览器访问当前应用采集） |
 | `docs/C_应用实现与运行说明.md` | 分层架构、MySQL 安全实现、演示账号生成、首次初始化与启动、测试命令、已知限制 |
 | `docs/C_测试记录与证据对照.md` | 20 项用例逐项对照、S1—S7 归属、截图来源、与 B 核对事项、复跑方法 |
 
@@ -153,7 +153,7 @@ B 的 MySQL 8 部署、验证脚本与证据见 `docs/MySQL8_迁移说明.md` �
 - **C**：除演示视频外任务全部完成并合并 `main`（PR #5 / #6）：`backend/`、`frontend/`、契约 §5 接口清单、MySQL 8 部署/初始化脚本、`setup_app_roles.py`、20 项应用验收（20/20、188 条断言，运行编号 `20261216-172011`）、21 项单元测试（21/21）、18 张页面截图与两份 C 文档。**仅完整系统演示视频未录制**（杨一人独立完成，18 分镜见 `docs/08_演示视频脚本.md`）。
 - 课程 8.1 最终提交清单 8 类中 **7 类已到位**，仅缺演示视频；详见 `docs/A_收口进度与素材对照.md`、`docs/进度检查清单.md`、`docs/小组剩余任务清单.md` 与 `docs/MySQL8_迁移说明.md`。
 
-> 报告口径红线（见 `docs/B_数据库实现与交接.md`、`docs/MySQL8_迁移说明.md`）：哈希链不能写成「任意删除都一定能检测」或「不可抵赖」；160 条数据下 EXPLAIN 仍为顺序扫描，不得声称提速；Q13 的安全审计只是初始化样例，不代表通过应用层攻击测试；S1—S4 与 S7 接口响应已由 C 在 `assets/c_evidence/` 实测（20/20 通过），数据库角色测试不能替代应用验收。MySQL 8 无原生 RLS，只能写「归属过滤视图 + 会话上下文 + 后端归属校验」；`sp_complete_pickup` 不核验输入取件码，核验在 `backend/services/parcel_service.py`；TOTP 与 HTTPS 未实现，声明表标「部分实现」。`assets/mysql_evidence/rendered/` 是导出结果渲染图，`assets/c_evidence/screenshots/` 是前期联调阶段页面截图，均不是 MySQL 8 GUI 现场截图，不得把 PG 阶段 27 张原图改称 MySQL 现场截图。
+> 报告口径红线（见 `docs/B_数据库实现与交接.md`、`docs/MySQL8_迁移说明.md`）：哈希链不能写成「任意删除都一定能检测」或「不可抵赖」；160 条数据下 EXPLAIN 仍为顺序扫描，不得声称提速；Q13 的安全审计只是初始化样例，不代表通过应用层攻击测试；S1—S4 与 S7 接口响应已由 C 在 `assets/c_evidence/` 实测（20/20 通过），数据库角色测试不能替代应用验收。MySQL 8 无原生 RLS，只能写「归属过滤视图 + 会话上下文 + 后端归属校验」；`sp_complete_pickup` 不核验输入取件码，核验在 `backend/services/parcel_service.py`；TOTP 与 HTTPS 未实现，声明表标「部分实现」。`assets/mysql_evidence/rendered/` 是导出结果渲染图，不是 GUI 现场截图；C 的 18 张页面截图已于 2026-12-16 在 MySQL 8.0.40 环境由真实浏览器重新采集，属页面呈现与角色可见性证据，接口与数据库断言仍以 `assets/c_evidence/logs/` 的自动用例日志为准；不得把 PG 阶段 27 张原图改称 MySQL 现场截图。
 
 ## 提交物
 
