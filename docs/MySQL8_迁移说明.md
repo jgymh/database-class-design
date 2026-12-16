@@ -74,7 +74,12 @@ MySQL版/
 ├─ sql/00_schema.sql … 60_security.sql + labs/ 六份双会话脚本
 ├─ scripts/mysql_common.py      连接、DELIMITER 感知切分、按编号部署
 ├─ scripts/validate_mysql.py   88 项验收 + 证据导出
-├─ assets/mysql_evidence/      MySQL 实测证据
+├─ assets/mysql_evidence/      MySQL 实测证据（32 个文件）
+│  ├─ Q1_result.csv … Q13_result.csv, test_records.json, delivery_checks.json,
+│  │  environment.json, index_plans.json, 验收记录.md   （18 个实测导出文件）
+│  ├─ cli/           6 份 mysql 客户端原始表格输出
+│  ├─ rendered/      7 张导出结果渲染图（明确标注非 GUI 现场截图）
+│  └─ 证据说明.md     三套证据的来源与边界
 └─ docs/MySQL8_迁移说明.md     本文件
 ```
 
@@ -87,6 +92,24 @@ python scripts/validate_mysql.py
 ```
 
 脚本默认连接 `127.0.0.1:3306`，会创建并重建 `campus_parcel_mysql_verify` 验证库；**不要指向生产库或共用业务库**。部署脚本 `mysql_common.deploy()` 会 `DROP DATABASE` 后重建，仅用于课程实验。
+
+### 5.1 证据补齐与来源边界（2026-12-16 补采）
+
+MySQL 版没有重截 27 张 DBeaver GUI 现场原图。本机没有 DBeaver 安装，且重截 GUI 图只能证明
+「有一个客户端窗口」，不能替代实测数据；PG 阶段的 27 张原图保留在 `assets/b_evidence/`，
+逐张有 SHA-256，只作历史证据，**不得改称 MySQL 现场截图**。因此 MySQL 版采用课程允许的
+「导出结果」方式，并补采两类可核查材料：
+
+- `assets/mysql_evidence/cli/` 6 份 `mysql.exe` 客户端原始表格输出：环境、表数与状态分布、
+  抽样查询、EXPLAIN、审计链校验视图、四个视图行数。
+- `assets/mysql_evidence/rendered/` 7 张由实测导出结果渲染的可视化图，图上**如实标注
+  「由 MySQL 8.0.40 实测导出结果渲染生成，非 DBeaver GUI 现场截图」**，用于展示导出内容，
+  不作为 MySQL 版 GUI 现场截图声称。
+- `assets/mysql_evidence/证据说明.md` 说明三套证据（PG 历史 GUI 原图 / MySQL CLI 输出 /
+  MySQL 导出结果与渲染图）各自能说明与不能说明什么。
+
+渲染图由 `_wb_tmp/gen_mysql_evidence.py` 生成，全部数字取自本机 MySQL 8.0.40 实例与
+`assets/mysql_evidence/` 下的实测导出文件，没有人工编造结果。
 
 ## 6. 契约与协作
 
