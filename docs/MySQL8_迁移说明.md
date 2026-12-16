@@ -56,16 +56,18 @@
 
 证据清单：`test_records.json`（含输入/预期/实际/时间）、`delivery_checks.json`、`environment.json`、`index_plans.json`、`Q1—Q13_result.csv`、`验收记录.md`。
 
+> 12/16 复跑：C 在联调中把 `security_event_statistics_view` 的 `DATE(CONVERT_TZ(occurred_at,'+00:00','+08:00'))` 修正为 `DATE(occurred_at)`（避免本地 `+08:00` 时间重复加 8 小时）。以新视图定义从空库复跑 `scripts/validate_mysql.py`，仍为 **88/88 通过**；复跑引起的种子相对时间戳差异未写回证据文件，保留原有导出结果。
+
 ## 4. 如实声明（答辩必须区分）
 
 - 本目录 SQL 与证据**均在 MySQL 8.0.40 上实际执行**；不是把 PostgreSQL 结果改名。
 - `课程设计/仓库模板/assets/b_evidence/`、`课程设计/提交整理/校园快递站包裹管理系统/assets/` 下的 86 项记录、27 张 DBeaver 原图、`B_测试记录与证据对照.md` 等，是 **PostgreSQL 17.12 阶段的历史实测**，用于追溯，不作为 MySQL 版验收依据。
 - **27 张 GUI 现场截图没有在 MySQL 版重截**；MySQL 版采用课程允许的「导出结果」证据方式（CSV + JSON + 结构化验收记录）。若课程要求必须补现场截图，需在 MySQL 环境用 DBeaver 按 `scripts/gui_mysql/` 的查询重新采集，不能把 PG 截图改称 MySQL 截图。
-- 报告阶段稿（21 页 Word/PDF）为 PG 阶段成果，正文口径已按 MySQL 版更新，但其中的实测数字引用的是 PG 阶段证据；A 定稿第 7—9 章时必须改为 MySQL 版证据编号。
+- 课程设计总结报告阶段稿现为 **24 页 Word/PDF**，正文实测数字、执行计划、errno 与数据字典类型均已改为 MySQL 8.0.40 口径，第 7—9 章已按 C 的实际交付（20 项应用验收、21 项单元测试）改写；A 定稿时只剩封面署名与按演示视频成片终审。
 - MySQL 8 **无原生 RLS**，报告第 5.9 / 7.6 节应写「归属过滤视图 + 会话变量 + 后端归属校验」，不得写成 RLS 策略，也不能说成独立身份认证。
 - 哈希链仍**只检查库内现存链**，不保证发现尾部删除或整条链重写；未部署外部不可篡改归档，不能写「任意删除都一定能检测」或「不可抵赖」。
-- `sp_complete_pickup` **不核验用户提交的取件码**，C 须在同一事务内先 `SELECT ... FOR UPDATE`、HMAC 恒定时间比较、失败锁定，成功后 `CALL`，统一提交。
-- 三个 MySQL 用户账号不是网页登录账号；登录账号与组成员关系由部署方配置，三个 NOLOGIN 组角色的说法不适用。
+- `sp_complete_pickup` **不核验用户提交的取件码**；C 已在 `backend/services/parcel_service.py` 的同一事务内实现 `SELECT ... FOR UPDATE`、HMAC 恒定时间比较、失败锁定与审计留痕，成功后 `CALL` 并统一提交（`C-T-03`、`C-S4`、`C-F-06` 已实测）。不得把存储过程描述成可直接暴露的 HTTP 入口。
+- `app_customer` / `app_staff` / `report_reader` / `app_admin` 四个 MySQL 用户账号不是网页登录账号；登录账号与组成员关系由部署方配置，NOLOGIN 组角色的说法不适用。C 另有 `assets/c_evidence/screenshots/` 18 张前期联调阶段页面截图，不是 MySQL 8 GUI 现场截图。
 
 ## 5. 文件与执行
 
@@ -110,6 +112,21 @@ MySQL 版没有重截 27 张 DBeaver GUI 现场原图。本机没有 DBeaver 安
 
 渲染图由 `_wb_tmp/gen_mysql_evidence.py` 生成，全部数字取自本机 MySQL 8.0.40 实例与
 `assets/mysql_evidence/` 下的实测导出文件，没有人工编造结果。
+
+### 5.2 视图时区修正后的复跑验证（2026-12-16）
+
+C 在应用联调时发现 `sql/40_views_indexes.sql` 的 `security_event_statistics_view` 原用
+`DATE(CONVERT_TZ(occurred_at, '+00:00', '+08:00'))` 统计按日事件：MySQL 8 的 `DATETIME(6)`
+无时区、全项目统一 `SET SESSION time_zone = '+08:00'` 存本地时间，再叠加 `+08:00` 偏移会把
+16:00 之后的审计事件计入次日。C 已改为 `DATE(occurred_at)` 并在 PR #6 合并；`docs/contract.md`
+同步发布 v2.1，`sql/40_views_indexes.sql` 与 `docs/contract.md`、`docs/04_数据字典.md` 的
+三处副本已统一。
+
+复核方式：重启本机 MySQL 8.0.40 实例后，用修正后的 `sql/40_views_indexes.sql` 从空库按
+00→60 重新部署并执行 `scripts/validate_mysql.py`，结果 `TOTAL=88 PASSED=88 FAILED=0`；
+应用端 `C-F-09` 的 `security` 统计接口也已与按日视图逐字段对照通过。复跑只引起种子相对
+时间戳变化（Q1/Q3/Q8/Q12 CSV、`environment.json` 的 `deployed_at`、`test_records.json` 的
+`time` 字段），行数与业务结论不变，因此未把这些时间戳差异写回归档证据。
 
 ## 6. 契约与协作
 
