@@ -38,8 +38,8 @@ def list_exceptions(
                JOIN courier_company AS cc ON cc.company_id = p.company_id
                JOIN employee AS er ON er.employee_id = x.reported_by
                LEFT JOIN employee AS es ON es.employee_id = x.resolved_by
-               WHERE (%s::text IS NULL OR x.status = %s)
-                 AND (%s::int IS NULL OR x.parcel_id = %s)
+               WHERE (%s IS NULL OR x.status = %s)
+                 AND (%s IS NULL OR x.parcel_id = %s)
                ORDER BY x.reported_at DESC, x.exception_id DESC
                LIMIT %s""",
             (status, status, parcel_id, parcel_id, limit),
@@ -95,11 +95,10 @@ def open_exception(
         ).fetchone()
         if existing is not None:
             raise ApiError(409, "该包裹已有未解决的异常")
-        row = conn.execute(
+        result = conn.execute(
             """INSERT INTO exception_record (
                    parcel_id, exception_type, description, status, reported_by, reported_at
-               ) VALUES (%s, %s, %s, %s, %s, CURRENT_TIMESTAMP)
-               RETURNING exception_id, reported_at""",
+               ) VALUES (%s, %s, %s, %s, %s, CURRENT_TIMESTAMP(6))""",
             (
                 parcel_id,
                 exception_type,
@@ -107,6 +106,11 @@ def open_exception(
                 ExceptionStatus.OPEN.value,
                 employee_id,
             ),
+        )
+        exception_id = result.lastrowid
+        row = conn.execute(
+            "SELECT reported_at FROM exception_record WHERE exception_id = %s",
+            (exception_id,),
         ).fetchone()
         conn.execute(
             """INSERT INTO parcel_event (
@@ -122,7 +126,7 @@ def open_exception(
             ),
         )
         return {
-            "exception_id": row["exception_id"],
+            "exception_id": exception_id,
             "parcel_id": parcel_id,
             "exception_type": exception_type,
             "description": description,
@@ -164,7 +168,7 @@ def resolve_exception(
             raise ApiError(409, "该异常已解决，不能重复处理")
         conn.execute(
             """UPDATE exception_record
-               SET status = %s, resolved_by = %s, resolved_at = CURRENT_TIMESTAMP, resolution = %s
+               SET status = %s, resolved_by = %s, resolved_at = CURRENT_TIMESTAMP(6), resolution = %s
                WHERE exception_id = %s""",
             (
                 ExceptionStatus.RESOLVED.value,

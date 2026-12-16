@@ -1,4 +1,5 @@
-"""客户本人包裹查询：以 app_customer 会话与 RLS 读取，再按会话 customer_id 补充取件码与取件时间。"""
+"""客户本人包裹查询：以 app_customer 只读脱敏视图（@current_customer_id 归属过滤）读取，
+再由 app_staff 角色补充运单号、取件码密文与取件时间；越权访问写审计并返回 403。"""
 
 from __future__ import annotations
 
@@ -8,14 +9,13 @@ from ..db.connection import Database
 from ..db.errors import ApiError
 from .audit_service import insert_audit
 from .crypto import decrypt_pickup_code
-from .serialize import iso
+from .serialize import flag, iso
 
 
 def _view_row(row: dict) -> dict:
     return {
         "parcel_id": row["parcel_id"],
         "company_name": row["company_name"],
-        "tracking_no": row["tracking_no"],
         "customer_name": row["customer_name"],
         "masked_phone": row["masked_phone"],
         "status": row["status"],
@@ -35,11 +35,10 @@ def list_my_parcels(
     """本人全部包裹；待取状态附带解密后的取件码，历史包裹为 None。"""
     def own(conn) -> list[dict]:
         return conn.execute(
-            """SELECT v.parcel_id, v.company_name, p.tracking_no, v.customer_name,
+            """SELECT v.parcel_id, v.company_name, v.customer_name,
                       v.masked_phone, v.status, v.arrived_at, v.area_id, v.slot_no
                FROM customer_parcel_masked_view AS v
-               JOIN parcel AS p ON p.parcel_id = v.parcel_id
-               WHERE (%s::text IS NULL OR v.status = %s)
+               WHERE (%s IS NULL OR v.status = %s)
                ORDER BY v.arrived_at DESC, v.parcel_id DESC""",
             (status, status),
         ).fetchall()
@@ -48,7 +47,7 @@ def list_my_parcels(
 
     def extras(conn) -> dict[int, dict]:
         extra_rows = conn.execute(
-            """SELECT p.parcel_id, p.pickup_code_enc, pr.picked_up_at,
+            """SELECT p.parcel_id, p.tracking_no, p.pickup_code_enc, pr.picked_up_at,
                       EXISTS (
                           SELECT 1 FROM exception_record AS e
                           WHERE e.parcel_id = p.parcel_id AND e.status = 'OPEN'
@@ -68,8 +67,9 @@ def list_my_parcels(
         if row["status"] == ParcelStatus.WAITING and info.get("pickup_code_enc"):
             pickup_code = decrypt_pickup_code(info["pickup_code_enc"], settings.aes_key)
         item = _view_row(row)
+        item["tracking_no"] = info.get("tracking_no")
         item["picked_up_at"] = iso(info.get("picked_up_at"))
-        item["has_open_exception"] = bool(info.get("has_open_exception", False))
+        item["has_open_exception"] = flag(info.get("has_open_exception", False))
         item["pickup_code"] = pickup_code
         items.append(item)
     return {"items": items, "count": len(items)}
@@ -87,10 +87,9 @@ def get_my_parcel(
     """本人包裹详情；越权访问写入 PERMISSION_DENIED 审计并返回 403。"""
     def own(conn) -> dict | None:
         return conn.execute(
-            """SELECT v.parcel_id, v.company_name, p.tracking_no, v.customer_name,
+            """SELECT v.parcel_id, v.company_name, v.customer_name,
                       v.masked_phone, v.status, v.arrived_at, v.area_id, v.slot_no
                FROM customer_parcel_masked_view AS v
-               JOIN parcel AS p ON p.parcel_id = v.parcel_id
                WHERE v.parcel_id = %s""",
             (parcel_id,),
         ).fetchone()
@@ -120,7 +119,7 @@ def get_my_parcel(
 
     def extra(conn) -> dict:
         info = conn.execute(
-            """SELECT pickup_code_enc, status FROM parcel
+            """SELECT tracking_no, pickup_code_enc, status FROM parcel
                WHERE parcel_id = %s AND customer_id = %s""",
             (parcel_id, customer_id),
         ).fetchone()
@@ -145,6 +144,7 @@ def get_my_parcel(
             (parcel_id,),
         ).fetchall()
         return {
+            "tracking_no": info["tracking_no"] if info else None,
             "pickup_code_enc": info["pickup_code_enc"] if info else None,
             "picked_up_at": iso(pickup["picked_up_at"]) if pickup else None,
             "handled_by_name": pickup["handled_by_name"] if pickup else None,
@@ -174,6 +174,7 @@ def get_my_parcel(
 
     details = db.run(DB_ROLE_STAFF, extra)
     detail = _view_row(row)
+    detail["tracking_no"] = details["tracking_no"]
     pickup_code = None
     if row["status"] == ParcelStatus.WAITING and details["pickup_code_enc"]:
         pickup_code = decrypt_pickup_code(details["pickup_code_enc"], settings.aes_key)

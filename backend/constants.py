@@ -72,7 +72,8 @@ class TargetType(StrEnum):
     VIEW = "VIEW"
 
 
-# 数据库组角色（NOLOGIN），由 sql/60_security.sql 与 scripts/setup_app_roles.py 创建。
+# 数据库最小权限用户（MySQL 用户账号，非网页登录账号），由 scripts/setup_app_roles.py 配置。
+# 每个请求按业务需要选择对应账号连接，事务结束即释放。
 DB_ROLE_CUSTOMER = "app_customer"
 DB_ROLE_STAFF = "app_staff"
 DB_ROLE_STATS = "report_reader"

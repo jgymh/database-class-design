@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from psycopg import sql
-
 from ..constants import (
     DB_ROLE_ADMIN,
     DB_ROLE_STAFF,
@@ -16,6 +14,7 @@ from ..constants import (
 from ..db.connection import Database
 from ..db.errors import ApiError
 from .crypto import hash_password
+from .serialize import flag
 from .validation import escape_like
 
 
@@ -30,7 +29,7 @@ def _customer_row(row: dict) -> dict:
         "customer_id": row["customer_id"],
         "account_id": row["account_id"],
         "username": row["username"],
-        "is_active": row["is_active"],
+        "is_active": flag(row["is_active"]),
         "name": row["name"],
         "masked_phone": row["masked_phone"],
         "customer_type": row["customer_type"],
@@ -44,7 +43,7 @@ def _customer_row(row: dict) -> dict:
 
 _CUSTOMER_SELECT = """
     SELECT c.customer_id, c.account_id, a.username, a.is_active, c.name,
-           LEFT(c.phone, 3) || '****' || RIGHT(c.phone, 4) AS masked_phone,
+           CONCAT(LEFT(c.phone, 3), '****', RIGHT(c.phone, 4)) AS masked_phone,
            c.customer_type, sc.student_no, sc.major, st.staff_no, st.department,
            (SELECT COUNT(*) FROM parcel AS p WHERE p.customer_id = c.customer_id) AS parcel_count
     FROM customer AS c
@@ -60,8 +59,8 @@ def list_customers(db: Database, *, keyword: str | None = None) -> dict:
     where = ""
     if keyword:
         pattern = f"%{escape_like(keyword)}%"
-        where = """WHERE (c.name ILIKE %s ESCAPE '\\' OR a.username ILIKE %s ESCAPE '\\'
-                      OR sc.student_no ILIKE %s ESCAPE '\\' OR st.staff_no ILIKE %s ESCAPE '\\')"""
+        where = """WHERE (c.name LIKE %s OR a.username LIKE %s
+                      OR sc.student_no LIKE %s OR st.staff_no LIKE %s)"""
         params = [pattern, pattern, pattern, pattern]
 
     def work(conn) -> dict:
@@ -90,19 +89,19 @@ def create_customer(
     password_hash = hash_password(password)
 
     def work(conn) -> dict:
-        account_id = conn.execute(
+        account_result = conn.execute(
             """INSERT INTO account (
                    username, password_hash, pwd_algo, role, is_active, password_changed_at
-               ) VALUES (%s, %s, %s, %s, TRUE, CURRENT_TIMESTAMP)
-               RETURNING account_id""",
+               ) VALUES (%s, %s, %s, %s, 1, CURRENT_TIMESTAMP(6))""",
             (username, password_hash, PASSWORD_ALGO, AccountRole.CUSTOMER.value),
-        ).fetchone()["account_id"]
-        customer_id = conn.execute(
+        )
+        account_id = account_result.lastrowid
+        customer_result = conn.execute(
             """INSERT INTO customer (account_id, name, phone, customer_type)
-               VALUES (%s, %s, %s, %s)
-               RETURNING customer_id""",
+               VALUES (%s, %s, %s, %s)""",
             (account_id, name, phone, customer_type),
-        ).fetchone()["customer_id"]
+        )
+        customer_id = customer_result.lastrowid
         if customer_type == CustomerType.STUDENT.value:
             conn.execute(
                 "INSERT INTO student_customer (customer_id, student_no, major) VALUES (%s, %s, %s)",
@@ -131,24 +130,26 @@ def create_customer(
 
 def update_customer(db: Database, *, customer_id: int, fields: dict) -> dict:
     """修改用户姓名或手机号；fields 仅包含请求中出现的字段。"""
-    assignments: list[sql.Composable] = []
+    assignments: list[str] = []
     params: list[object] = []
     if "name" in fields:
-        assignments.append(sql.SQL("name = %s"))
+        assignments.append("name = %s")
         params.append(fields["name"])
     if "phone" in fields:
-        assignments.append(sql.SQL("phone = %s"))
+        assignments.append("phone = %s")
         params.append(fields["phone"])
     if not assignments:
         raise ApiError(422, "没有可更新的字段")
     params.append(customer_id)
-    query = sql.SQL(
-        "UPDATE customer SET {} WHERE customer_id = %s "
-        "RETURNING customer_id, account_id, name, phone, customer_type"
-    ).format(sql.SQL(", ").join(assignments))
+    query = f"UPDATE customer SET {', '.join(assignments)} WHERE customer_id = %s"
 
     def work(conn) -> dict:
-        row = conn.execute(query, tuple(params)).fetchone()
+        conn.execute(query, tuple(params))
+        row = conn.execute(
+            """SELECT customer_id, account_id, name, phone, customer_type
+               FROM customer WHERE customer_id = %s""",
+            (customer_id,),
+        ).fetchone()
         if row is None:
             raise ApiError(404, "用户不存在")
         return {
@@ -168,12 +169,17 @@ def list_employees(db: Database) -> dict:
         rows = conn.execute(
             """SELECT e.employee_id, e.account_id, a.username, a.role, a.is_active,
                       e.employee_no, e.name,
-                      LEFT(e.phone, 3) || '****' || RIGHT(e.phone, 4) AS masked_phone
+                      CONCAT(LEFT(e.phone, 3), '****', RIGHT(e.phone, 4)) AS masked_phone
                FROM employee AS e
                JOIN account AS a ON a.account_id = e.account_id
                ORDER BY e.employee_id"""
         ).fetchall()
-        return {"items": [dict(row) for row in rows], "count": len(rows)}
+        items = []
+        for row in rows:
+            item = dict(row)
+            item["is_active"] = flag(item["is_active"])
+            items.append(item)
+        return {"items": items, "count": len(items)}
 
     return db.run(DB_ROLE_STAFF, work)
 
@@ -194,19 +200,19 @@ def create_employee(
     password_hash = hash_password(password)
 
     def work(conn) -> dict:
-        account_id = conn.execute(
+        account_result = conn.execute(
             """INSERT INTO account (
                    username, password_hash, pwd_algo, role, is_active, password_changed_at
-               ) VALUES (%s, %s, %s, %s, TRUE, CURRENT_TIMESTAMP)
-               RETURNING account_id""",
+               ) VALUES (%s, %s, %s, %s, 1, CURRENT_TIMESTAMP(6))""",
             (username, password_hash, PASSWORD_ALGO, role),
-        ).fetchone()["account_id"]
-        employee_id = conn.execute(
+        )
+        account_id = account_result.lastrowid
+        employee_result = conn.execute(
             """INSERT INTO employee (account_id, employee_no, name, phone)
-               VALUES (%s, %s, %s, %s)
-               RETURNING employee_id""",
+               VALUES (%s, %s, %s, %s)""",
             (account_id, employee_no, name, phone),
-        ).fetchone()["employee_id"]
+        )
+        employee_id = employee_result.lastrowid
         return {
             "account_id": account_id,
             "employee_id": employee_id,
@@ -236,9 +242,9 @@ def set_account_active(
             raise ApiError(404, "账号不存在")
         conn.execute(
             "UPDATE account SET is_active = %s WHERE account_id = %s",
-            (is_active, account_id),
+            (1 if is_active else 0, account_id),
         )
-        return {"account_id": account_id, "is_active": is_active}
+        return {"account_id": account_id, "is_active": bool(is_active)}
 
     return db.run(DB_ROLE_ADMIN, work)
 
@@ -257,10 +263,13 @@ def list_companies(db: Database) -> dict:
 def create_company(db: Database, *, company_name: str, contact_phone: str | None) -> dict:
     """新增快递公司。"""
     def work(conn) -> dict:
-        row = conn.execute(
-            """INSERT INTO courier_company (company_name, contact_phone)
-               VALUES (%s, %s) RETURNING company_id, company_name, contact_phone""",
+        result = conn.execute(
+            "INSERT INTO courier_company (company_name, contact_phone) VALUES (%s, %s)",
             (company_name, contact_phone),
+        )
+        row = conn.execute(
+            "SELECT company_id, company_name, contact_phone FROM courier_company WHERE company_id = %s",
+            (result.lastrowid,),
         ).fetchone()
         return dict(row)
 
@@ -272,11 +281,15 @@ def update_company(
 ) -> dict:
     """修改快递公司名称与联系电话。"""
     def work(conn) -> dict:
-        row = conn.execute(
+        conn.execute(
             """UPDATE courier_company SET company_name = %s, contact_phone = %s
-               WHERE company_id = %s
-               RETURNING company_id, company_name, contact_phone""",
+               WHERE company_id = %s""",
             (company_name, contact_phone, company_id),
+        )
+        row = conn.execute(
+            """SELECT company_id, company_name, contact_phone
+               FROM courier_company WHERE company_id = %s""",
+            (company_id,),
         ).fetchone()
         if row is None:
             raise ApiError(404, "快递公司不存在")
@@ -288,13 +301,12 @@ def update_company(
 def delete_company(db: Database, *, company_id: int) -> dict:
     """删除未被引用的快递公司；已被包裹引用时返回 409。"""
     def work(conn) -> dict:
-        row = conn.execute(
-            "DELETE FROM courier_company WHERE company_id = %s RETURNING company_id",
-            (company_id,),
-        ).fetchone()
-        if row is None:
+        result = conn.execute(
+            "DELETE FROM courier_company WHERE company_id = %s", (company_id,)
+        )
+        if result.rowcount == 0:
             raise ApiError(404, "快递公司不存在")
-        return {"company_id": row["company_id"], "deleted": True}
+        return {"company_id": company_id, "deleted": True}
 
     return db.run(DB_ROLE_ADMIN, work)
 
@@ -315,11 +327,14 @@ def create_area(
 ) -> dict:
     """新增货位区域。"""
     def work(conn) -> dict:
-        row = conn.execute(
-            """INSERT INTO storage_area (area_name, location_description)
-               VALUES (%s, %s)
-               RETURNING area_id, area_name, location_description""",
+        result = conn.execute(
+            "INSERT INTO storage_area (area_name, location_description) VALUES (%s, %s)",
             (area_name, location_description),
+        )
+        row = conn.execute(
+            """SELECT area_id, area_name, location_description
+               FROM storage_area WHERE area_id = %s""",
+            (result.lastrowid,),
         ).fetchone()
         return dict(row)
 
@@ -338,11 +353,17 @@ def list_slots(db: Database, *, area_id: int | None = None) -> dict:
                       ) AS is_occupied
                FROM storage_slot AS s
                JOIN storage_area AS a ON a.area_id = s.area_id
-               WHERE (%s::int IS NULL OR s.area_id = %s)
+               WHERE (%s IS NULL OR s.area_id = %s)
                ORDER BY s.area_id, s.slot_no""",
             (area_id, area_id),
         ).fetchall()
-        return {"items": [dict(row) for row in rows], "count": len(rows)}
+        items = []
+        for row in rows:
+            item = dict(row)
+            item["is_enabled"] = flag(item["is_enabled"])
+            item["is_occupied"] = flag(item["is_occupied"])
+            items.append(item)
+        return {"items": items, "count": len(items)}
 
     return db.run(DB_ROLE_STAFF, work)
 
@@ -356,7 +377,7 @@ def create_slot(db: Database, *, area_id: int, slot_no: str) -> dict:
         if area is None:
             raise ApiError(422, "所属区域不存在")
         conn.execute(
-            "INSERT INTO storage_slot (area_id, slot_no, is_enabled) VALUES (%s, %s, TRUE)",
+            "INSERT INTO storage_slot (area_id, slot_no, is_enabled) VALUES (%s, %s, 1)",
             (area_id, slot_no),
         )
         return {"area_id": area_id, "slot_no": slot_no, "is_enabled": True, "is_occupied": False}
@@ -374,11 +395,11 @@ def set_slot_enabled(db: Database, *, area_id: int, slot_no: str, is_enabled: bo
         ).fetchone()
         if slot is None:
             raise ApiError(404, "货位不存在")
-        if slot["is_enabled"] == is_enabled:
-            return {"area_id": area_id, "slot_no": slot_no, "is_enabled": is_enabled}
+        if flag(slot["is_enabled"]) == is_enabled:
+            return {"area_id": area_id, "slot_no": slot_no, "is_enabled": bool(is_enabled)}
         if not is_enabled:
             occupied = conn.execute(
-                """SELECT 1 FROM parcel
+                """SELECT 1 AS occupied FROM parcel
                    WHERE area_id = %s AND slot_no = %s AND status = %s LIMIT 1""",
                 (area_id, slot_no, ParcelStatus.WAITING.value),
             ).fetchone()
@@ -386,9 +407,9 @@ def set_slot_enabled(db: Database, *, area_id: int, slot_no: str, is_enabled: bo
                 raise ApiError(409, "货位当前有待取包裹，不能停用")
         conn.execute(
             "UPDATE storage_slot SET is_enabled = %s WHERE area_id = %s AND slot_no = %s",
-            (is_enabled, area_id, slot_no),
+            (1 if is_enabled else 0, area_id, slot_no),
         )
-        return {"area_id": area_id, "slot_no": slot_no, "is_enabled": is_enabled}
+        return {"area_id": area_id, "slot_no": slot_no, "is_enabled": bool(is_enabled)}
 
     return db.run(DB_ROLE_ADMIN, work)
 
@@ -401,7 +422,7 @@ def reference_options(db: Database) -> dict:
         ).fetchall()
         customers = conn.execute(
             """SELECT customer_id, name, customer_type,
-                      LEFT(phone, 3) || '****' || RIGHT(phone, 4) AS masked_phone
+                      CONCAT(LEFT(phone, 3), '****', RIGHT(phone, 4)) AS masked_phone
                FROM customer ORDER BY customer_id"""
         ).fetchall()
         areas = conn.execute(
@@ -417,11 +438,17 @@ def reference_options(db: Database) -> dict:
                FROM storage_slot AS s
                ORDER BY s.area_id, s.slot_no"""
         ).fetchall()
+        slot_items = []
+        for row in slots:
+            item = dict(row)
+            item["is_enabled"] = flag(item["is_enabled"])
+            item["is_occupied"] = flag(item["is_occupied"])
+            slot_items.append(item)
         return {
             "companies": companies,
             "customers": customers,
             "areas": areas,
-            "slots": slots,
+            "slots": slot_items,
             "overdue_days": OVERDUE_DAYS,
         }
 

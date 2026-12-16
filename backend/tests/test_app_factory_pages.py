@@ -8,7 +8,7 @@ from backend import create_app
 from backend.config import FRONTEND_DIR, Settings
 
 TEST_SETTINGS = Settings(
-    database_url="postgresql://unused:unused@127.0.0.1:1/unused",
+    database_url="mysql://unused:unused@127.0.0.1:1/unused",
     secret_key="test-secret-key-for-unit-tests",
     hmac_key=bytes.fromhex("11" * 32),
     aes_key=bytes.fromhex("22" * 32),

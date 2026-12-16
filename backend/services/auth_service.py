@@ -17,6 +17,7 @@ from ..db.connection import Database
 from ..db.errors import ApiError
 from .audit_service import insert_audit
 from .crypto import hash_password, verify_password
+from .serialize import flag
 
 # 用户名不存在时也执行一次等价的 Argon2 校验，避免通过响应时间判断账号是否存在。
 _DUMMY_HASH = hash_password("dummy-password-for-timing")
@@ -78,7 +79,7 @@ def login(
     def work(conn) -> dict:
         account = conn.execute(
             """SELECT account_id, username, password_hash, role, is_active,
-                      (locked_until IS NOT NULL AND locked_until > CURRENT_TIMESTAMP) AS is_locked
+                      (locked_until IS NOT NULL AND locked_until > CURRENT_TIMESTAMP(6)) AS is_locked
                FROM account
                WHERE username = %s""",
             (username,),
@@ -107,7 +108,7 @@ def login(
             raise ApiError(401, "用户名或密码错误", commit=True)
 
         account_id = account["account_id"]
-        if not account["is_active"]:
+        if not flag(account["is_active"]):
             _log_attempt(
                 conn,
                 account_id=account_id,
@@ -129,7 +130,7 @@ def login(
             )
             raise ApiError(403, "账号已停用，请联系管理员", commit=True)
 
-        if account["is_locked"]:
+        if flag(account["is_locked"]):
             _log_attempt(
                 conn,
                 account_id=account_id,
@@ -152,16 +153,20 @@ def login(
             raise ApiError(423, "登录失败次数过多，账号已锁定，请稍后再试", commit=True)
 
         if not verify_password(account["password_hash"], password):
-            updated = conn.execute(
+            conn.execute(
                 """UPDATE account
                    SET failed_attempts = failed_attempts + 1,
                        locked_until = CASE WHEN failed_attempts + 1 >= %s
-                           THEN CURRENT_TIMESTAMP + make_interval(mins => %s)
+                           THEN DATE_ADD(CURRENT_TIMESTAMP(6), INTERVAL %s MINUTE)
                            ELSE locked_until END
-                   WHERE account_id = %s
-                   RETURNING failed_attempts,
-                             (locked_until IS NOT NULL AND locked_until > CURRENT_TIMESTAMP) AS is_locked""",
+                   WHERE account_id = %s""",
                 (LOGIN_MAX_FAILURES, LOGIN_LOCK_MINUTES, account_id),
+            )
+            updated = conn.execute(
+                """SELECT failed_attempts,
+                          (locked_until IS NOT NULL AND locked_until > CURRENT_TIMESTAMP(6)) AS is_locked
+                   FROM account WHERE account_id = %s""",
+                (account_id,),
             ).fetchone()
             attempts = updated["failed_attempts"]
             _log_attempt(
@@ -183,7 +188,7 @@ def login(
                 ip=ip,
                 detail=f"登录失败：口令错误（连续第 {attempts} 次）",
             )
-            if updated["is_locked"]:
+            if flag(updated["is_locked"]):
                 raise ApiError(
                     423,
                     f"登录失败次数已达 {LOGIN_MAX_FAILURES} 次，账号已锁定 {LOGIN_LOCK_MINUTES} 分钟",
@@ -256,7 +261,7 @@ def load_session_account(db: Database, account_id: int) -> dict | None:
     def work(conn) -> dict | None:
         row = conn.execute(
             """SELECT a.account_id, a.username, a.role, a.is_active,
-                      (a.locked_until IS NOT NULL AND a.locked_until > CURRENT_TIMESTAMP) AS is_locked,
+                      (a.locked_until IS NOT NULL AND a.locked_until > CURRENT_TIMESTAMP(6)) AS is_locked,
                       cu.customer_id, cu.name AS customer_name,
                       e.employee_id, e.name AS employee_name, e.employee_no
                FROM account AS a
@@ -271,8 +276,8 @@ def load_session_account(db: Database, account_id: int) -> dict | None:
             "account_id": row["account_id"],
             "username": row["username"],
             "role": row["role"],
-            "is_active": row["is_active"],
-            "is_locked": row["is_locked"],
+            "is_active": flag(row["is_active"]),
+            "is_locked": flag(row["is_locked"]),
             "customer_id": row["customer_id"],
             "employee_id": row["employee_id"],
             "employee_no": row["employee_no"],

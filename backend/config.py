@@ -52,8 +52,8 @@ def load_settings() -> Settings:
     """校验并加载应用必需配置；缺失或占位值直接拒绝启动。"""
     load_env()
     database_url = os.environ.get("DATABASE_URL", "")
-    if not database_url.startswith(("postgresql://", "postgres://")):
-        raise RuntimeError("请在 .env 设置 DATABASE_URL（应用最小权限连接）")
+    if not database_url.startswith(("mysql://", "mysql+pymysql://")):
+        raise RuntimeError("请在 .env 设置 DATABASE_URL（mysql:// 应用数据库连接）")
     secret_key = os.environ.get("SECRET_KEY", "")
     if len(secret_key) < 16 or "replace" in secret_key.lower():
         raise RuntimeError("SECRET_KEY 必须为至少 16 位的随机值")

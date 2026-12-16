@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from datetime import timedelta
 
-import psycopg
+import pymysql
 
 from ..config import Settings
 from ..constants import (
@@ -21,16 +21,16 @@ from ..constants import (
     TargetType,
 )
 from ..db.connection import Database
-from ..db.errors import ApiError
+from ..db.errors import ApiError, is_pickup_code_collision
 from .audit_service import insert_audit
 from .crypto import encrypt_pickup_code, generate_pickup_code, pickup_code_hash, verify_pickup_code
-from .serialize import iso
+from .serialize import flag, iso
 from .validation import escape_like
 
 _SUMMARY_SQL = """
     SELECT p.parcel_id, p.company_id, cc.company_name, p.tracking_no,
            p.customer_id, c.name AS customer_name,
-           LEFT(c.phone, 3) || '****' || RIGHT(c.phone, 4) AS masked_phone,
+           CONCAT(LEFT(c.phone, 3), '****', RIGHT(c.phone, 4)) AS masked_phone,
            p.area_id, sa.area_name, p.slot_no, p.status, p.arrived_at,
            pr.picked_up_at,
            EXISTS (
@@ -38,7 +38,7 @@ _SUMMARY_SQL = """
                WHERE e.parcel_id = p.parcel_id AND e.status = 'OPEN'
            ) AS has_open_exception,
            (p.status = 'WAITING'
-            AND p.arrived_at < CURRENT_TIMESTAMP - make_interval(days => %s)) AS is_overdue
+            AND p.arrived_at < DATE_SUB(CURRENT_TIMESTAMP(6), INTERVAL %s DAY)) AS is_overdue
     FROM parcel AS p
     JOIN courier_company AS cc ON cc.company_id = p.company_id
     JOIN customer AS c ON c.customer_id = p.customer_id
@@ -62,8 +62,8 @@ def _summary(row: dict) -> dict:
         "status": row["status"],
         "arrived_at": iso(row["arrived_at"]),
         "picked_up_at": iso(row["picked_up_at"]),
-        "has_open_exception": row["has_open_exception"],
-        "is_overdue": row["is_overdue"],
+        "has_open_exception": flag(row["has_open_exception"]),
+        "is_overdue": flag(row["is_overdue"]),
     }
 
 
@@ -77,20 +77,20 @@ def list_parcels(
     limit: int = 50,
 ) -> dict:
     """多条件检索包裹；所有筛选值走绑定参数，LIKE 通配符已转义。"""
-    conditions: list[str] = ["TRUE"]
+    conditions: list[str] = ["1 = 1"]
     params: list[object] = [OVERDUE_DAYS]
     if company_id is not None:
         conditions.append("p.company_id = %s")
         params.append(company_id)
     if tracking_no:
-        conditions.append("p.tracking_no ILIKE %s ESCAPE '\\'")
+        conditions.append("p.tracking_no LIKE %s")
         params.append(f"%{escape_like(tracking_no)}%")
     if customer:
         if customer.isdigit():
-            conditions.append("(p.customer_id = %s OR c.name ILIKE %s ESCAPE '\\')")
+            conditions.append("(p.customer_id = %s OR c.name LIKE %s)")
             params.extend([int(customer), f"%{escape_like(customer)}%"])
         else:
-            conditions.append("c.name ILIKE %s ESCAPE '\\'")
+            conditions.append("c.name LIKE %s")
             params.append(f"%{escape_like(customer)}%")
     if status:
         conditions.append("p.status = %s")
@@ -117,7 +117,7 @@ def get_parcel_detail(db: Database, parcel_id: int) -> dict:
         row = conn.execute(
             """SELECT p.parcel_id, p.company_id, cc.company_name, p.tracking_no,
                       p.customer_id, c.name AS customer_name, c.customer_type,
-                      LEFT(c.phone, 3) || '****' || RIGHT(c.phone, 4) AS masked_phone,
+                      CONCAT(LEFT(c.phone, 3), '****', RIGHT(c.phone, 4)) AS masked_phone,
                       p.area_id, sa.area_name, p.slot_no, p.status, p.arrived_at,
                       pr.picked_up_at,
                       p.received_by, e_in.name AS received_by_name,
@@ -126,7 +126,7 @@ def get_parcel_detail(db: Database, parcel_id: int) -> dict:
                           WHERE e.parcel_id = p.parcel_id AND e.status = 'OPEN'
                       ) AS has_open_exception,
                       (p.status = 'WAITING'
-                       AND p.arrived_at < CURRENT_TIMESTAMP - make_interval(days => %s)) AS is_overdue
+                       AND p.arrived_at < DATE_SUB(CURRENT_TIMESTAMP(6), INTERVAL %s DAY)) AS is_overdue
                FROM parcel AS p
                JOIN courier_company AS cc ON cc.company_id = p.company_id
                JOIN customer AS c ON c.customer_id = p.customer_id
@@ -227,7 +227,7 @@ def inbound_parcel(
     slot_no: str,
     employee_id: int,
 ) -> dict:
-    """入库登记：生成取件码密文并调用 b_register_inbound 原子写入；取件码仅本次明文返回。"""
+    """入库登记：生成取件码密文并 CALL sp_register_inbound 原子写入；取件码仅本次明文返回。"""
     def work(conn) -> dict:
         company = conn.execute(
             "SELECT company_id FROM courier_company WHERE company_id = %s", (company_id,)
@@ -250,7 +250,7 @@ def inbound_parcel(
         ).fetchone()
         if slot is None:
             raise ApiError(404, "货位不存在")
-        if not slot["is_enabled"]:
+        if not flag(slot["is_enabled"]):
             raise ApiError(409, "货位已停用，无法入库")
 
         parcel_id: int | None = None
@@ -259,28 +259,31 @@ def inbound_parcel(
             code = generate_pickup_code()
             code_hash = pickup_code_hash(code, settings.hmac_key)
             code_enc = encrypt_pickup_code(code, settings.aes_key)
+            conn.execute("SAVEPOINT pickup_code_try")
             try:
-                with conn.transaction():
-                    parcel_id = conn.execute(
-                        "SELECT b_register_inbound(%s, %s, %s, %s, %s, %s, %s, %s) AS parcel_id",
-                        (
-                            company_id,
-                            tracking_no,
-                            customer_id,
-                            area_id,
-                            slot_no,
-                            code_hash,
-                            code_enc,
-                            employee_id,
-                        ),
-                    ).fetchone()["parcel_id"]
+                conn.execute("SET @new_parcel_id = NULL")
+                conn.execute(
+                    """CALL sp_register_inbound(%s, %s, %s, %s, %s, %s, %s, %s, @new_parcel_id)""",
+                    (
+                        company_id,
+                        tracking_no,
+                        customer_id,
+                        area_id,
+                        slot_no,
+                        code_hash,
+                        code_enc,
+                        employee_id,
+                    ),
+                )
+                conn.drain()
+                parcel_id = conn.execute(
+                    "SELECT @new_parcel_id AS parcel_id"
+                ).fetchone()["parcel_id"]
+                conn.execute("RELEASE SAVEPOINT pickup_code_try")
                 break
-            except psycopg.errors.UniqueViolation as exc:
-                if (
-                    exc.diag is not None
-                    and exc.diag.constraint_name == "uq_waiting_pickup_code"
-                    and attempt < PICKUP_CODE_RETRY - 1
-                ):
+            except pymysql.MySQLError as exc:
+                if is_pickup_code_collision(exc) and attempt < PICKUP_CODE_RETRY - 1:
+                    conn.execute("ROLLBACK TO SAVEPOINT pickup_code_try")
                     continue
                 raise
         if parcel_id is None:
@@ -327,6 +330,8 @@ def verify_and_complete_pickup(
 ) -> dict:
     """取件码核验：先锁包裹，再检查状态/异常/核验锁定，最后恒定时间比对 HMAC。
 
+    sp_complete_pickup 不校验输入取件码：后端在同一事务内先 SELECT ... FOR UPDATE、
+    核验 HMAC 与失败锁定，成功后 CALL 存储过程并统一提交。
     连续失败计数独立于登录失败：以同一包裹的 PICKUP_VERIFY_FAIL/FAILED 审计日志为准，
     连续 5 次失败后锁定 10 分钟（从第 5 次失败时间起算），锁定期内请求直接 423 且不追加日志。
     """
@@ -359,7 +364,7 @@ def verify_and_complete_pickup(
                 parcel_id,
             ),
         ).fetchall()
-        now = conn.execute("SELECT CURRENT_TIMESTAMP AS now").fetchone()["now"]
+        now = conn.execute("SELECT CURRENT_TIMESTAMP(6) AS now").fetchone()["now"]
         streak = 0
         locked_until = None
         for item in failures:
@@ -415,17 +420,18 @@ def verify_and_complete_pickup(
                 commit=True,
             )
 
-        pickup_id = conn.execute(
-            "SELECT b_complete_pickup(%s, %s) AS pickup_id",
-            (parcel_id, employee_id),
-        ).fetchone()["pickup_id"]
+        conn.execute(
+            "CALL sp_complete_pickup(%s, %s)", (parcel_id, employee_id)
+        )
+        conn.drain()
         record = conn.execute(
-            "SELECT picked_up_at FROM pickup_record WHERE pickup_id = %s",
-            (pickup_id,),
+            """SELECT pickup_id, picked_up_at FROM pickup_record
+               WHERE parcel_id = %s""",
+            (parcel_id,),
         ).fetchone()
         return {
             "parcel_id": parcel_id,
-            "pickup_id": pickup_id,
+            "pickup_id": record["pickup_id"],
             "status": ParcelStatus.PICKED_UP.value,
             "picked_up_at": iso(record["picked_up_at"]),
             "slot_released": True,

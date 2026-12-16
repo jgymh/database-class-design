@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from psycopg import sql
-
 from ..constants import DB_ROLE_ADMIN, DB_ROLE_STAFF
 from ..db.connection import Database
 from .serialize import iso
@@ -48,47 +46,39 @@ def list_audit_logs(
     offset: int = 0,
 ) -> dict:
     """分页查询审计日志，按动作/结果/目标类型/操作者筛选。"""
-    conditions: list[sql.Composable] = [sql.SQL("TRUE")]
+    conditions: list[str] = ["1 = 1"]
     params: list[object] = []
     if action:
-        conditions.append(sql.SQL("l.action = %s"))
+        conditions.append("l.action = %s")
         params.append(action)
     if result:
-        conditions.append(sql.SQL("l.result = %s"))
+        conditions.append("l.result = %s")
         params.append(result)
     if target_type:
-        conditions.append(sql.SQL("l.target_type = %s"))
+        conditions.append("l.target_type = %s")
         params.append(target_type)
     if actor:
-        conditions.append(
-            sql.SQL(
-                "(a.username ILIKE %s ESCAPE '\\' OR CAST(l.actor_account_id AS TEXT) = %s)"
-            )
-        )
+        conditions.append("(a.username LIKE %s OR CAST(l.actor_account_id AS CHAR) = %s)")
         params.extend([f"%{actor}%", actor])
-    where = sql.SQL(" AND ").join(conditions)
+    where = " AND ".join(conditions)
 
     def work(conn) -> dict:
         total = conn.execute(
-            sql.SQL(
-                """SELECT COUNT(*) AS total
-                   FROM security_audit_log AS l
-                   LEFT JOIN account AS a ON a.account_id = l.actor_account_id
-                   WHERE {}"""
-            ).format(where),
+            f"""SELECT COUNT(*) AS total
+                FROM security_audit_log AS l
+                LEFT JOIN account AS a ON a.account_id = l.actor_account_id
+                WHERE {where}""",
             tuple(params),
         ).fetchone()["total"]
         rows = conn.execute(
-            sql.SQL(
-                """SELECT l.log_id, l.occurred_at, l.actor_account_id, a.username AS actor_username,
-                          l.action, l.target_type, l.target_id, l.result, l.ip_address, l.detail,
-                          l.prev_hash, l.row_hash
-                   FROM security_audit_log AS l
-                   LEFT JOIN account AS a ON a.account_id = l.actor_account_id
-                   WHERE {}
-                   ORDER BY l.log_id DESC
-                   LIMIT %s OFFSET %s"""
-            ).format(where),
+            f"""SELECT l.log_id, l.occurred_at, l.actor_account_id, a.username AS actor_username,
+                       l.action, l.target_type, l.target_id, l.result, l.ip_address, l.detail,
+                       l.prev_hash, l.row_hash
+                FROM security_audit_log AS l
+                LEFT JOIN account AS a ON a.account_id = l.actor_account_id
+                WHERE {where}
+                ORDER BY l.log_id DESC
+                LIMIT %s OFFSET %s""",
             (*params, limit, offset),
         ).fetchall()
         return {
@@ -109,7 +99,7 @@ def list_audit_logs(
                 }
                 for row in rows
             ],
-            "total": total,
+            "total": int(total),
             "limit": limit,
             "offset": offset,
         }
@@ -118,9 +108,11 @@ def list_audit_logs(
 
 
 def verify_audit_chain(db: Database) -> dict:
-    """调用数据库函数校验审计哈希链，返回首个断点与链尾信息。"""
+    """查询数据库链校验视图 v_audit_chain_check，返回首个断点与链尾信息。"""
     def work(conn) -> dict:
-        bad = conn.execute("SELECT bad_log_id, problem FROM verify_audit_chain()").fetchone()
+        bad = conn.execute(
+            "SELECT bad_log_id, problem FROM v_audit_chain_check LIMIT 1"
+        ).fetchone()
         totals = conn.execute(
             """SELECT COUNT(*) AS total_logs, COALESCE(MAX(log_id), 0) AS last_log_id
                FROM security_audit_log"""
@@ -132,8 +124,8 @@ def verify_audit_chain(db: Database) -> dict:
             "valid": bad is None,
             "bad_log_id": bad["bad_log_id"] if bad else None,
             "problem": bad["problem"] if bad else None,
-            "total_logs": totals["total_logs"],
-            "last_log_id": totals["last_log_id"],
+            "total_logs": int(totals["total_logs"]),
+            "last_log_id": int(totals["last_log_id"]),
             "last_row_hash": head["row_hash"].strip() if head else None,
         }
 
@@ -149,31 +141,29 @@ def list_login_attempts(
     offset: int = 0,
 ) -> dict:
     """分页查询登录尝试记录。"""
-    conditions: list[sql.Composable] = [sql.SQL("TRUE")]
+    conditions: list[str] = ["1 = 1"]
     params: list[object] = []
     if username:
-        conditions.append(sql.SQL("l.username_attempted ILIKE %s ESCAPE '\\'"))
+        conditions.append("l.username_attempted LIKE %s")
         params.append(f"%{username}%")
     if result:
-        conditions.append(sql.SQL("l.result = %s"))
+        conditions.append("l.result = %s")
         params.append(result)
-    where = sql.SQL(" AND ").join(conditions)
+    where = " AND ".join(conditions)
 
     def work(conn) -> dict:
         total = conn.execute(
-            sql.SQL("SELECT COUNT(*) AS total FROM login_attempt AS l WHERE {}").format(where),
+            f"SELECT COUNT(*) AS total FROM login_attempt AS l WHERE {where}",
             tuple(params),
         ).fetchone()["total"]
         rows = conn.execute(
-            sql.SQL(
-                """SELECT l.attempt_id, l.account_id, a.username AS account_username,
-                          l.username_attempted, l.attempted_at, l.ip_address, l.result, l.reason
-                   FROM login_attempt AS l
-                   LEFT JOIN account AS a ON a.account_id = l.account_id
-                   WHERE {}
-                   ORDER BY l.attempt_id DESC
-                   LIMIT %s OFFSET %s"""
-            ).format(where),
+            f"""SELECT l.attempt_id, l.account_id, a.username AS account_username,
+                       l.username_attempted, l.attempted_at, l.ip_address, l.result, l.reason
+                FROM login_attempt AS l
+                LEFT JOIN account AS a ON a.account_id = l.account_id
+                WHERE {where}
+                ORDER BY l.attempt_id DESC
+                LIMIT %s OFFSET %s""",
             (*params, limit, offset),
         ).fetchall()
         return {
@@ -190,7 +180,7 @@ def list_login_attempts(
                 }
                 for row in rows
             ],
-            "total": total,
+            "total": int(total),
             "limit": limit,
             "offset": offset,
         }
