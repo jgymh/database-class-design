@@ -20,12 +20,12 @@ def literal(value: object) -> str:
     if value is None:
         return "NULL"
     if isinstance(value, bool):
-        return "TRUE" if value else "FALSE"
+        return "1" if value else "0"
     if isinstance(value, int):
         return str(value)
     if isinstance(value, datetime):
         delta = int((value - REFERENCE_TIME).total_seconds())
-        return f"(CURRENT_TIMESTAMP + INTERVAL '{delta} seconds')"
+        return f"(DATE_ADD(CURRENT_TIMESTAMP(6), INTERVAL {delta} SECOND))"
     return "'" + str(value).replace("'", "''") + "'"
 
 
@@ -44,35 +44,13 @@ def main() -> None:
     cipher = AESGCM(aes_key)
     lines = [
         "-- 20_seed.sql",
-        "-- 用途：虚构测试数据；作者：B；依赖：00、10；顺序：20。",
+        "-- 用途：虚构测试数据；作者：B；MySQL 8 版兼容；依赖：00、10；顺序：20。",
         "-- 由 scripts/generate_seed.py 生成；密码摘要与密文不是密钥。",
         "-- C 联调时用本机 .env 重新生成；不要把演示密文当成生产数据。",
-        "-- 仅空业务库可初始化；重复执行会明确拒绝，不会重置现有数据。",
-        "BEGIN;",
-        "SET SESSION TIME ZONE 'Asia/Shanghai';",
-        "DO $$ BEGIN IF "
-        + " OR ".join(
-            f"EXISTS (SELECT 1 FROM {table})"
-            for table in [
-                "account",
-                "customer",
-                "student_customer",
-                "staff_customer",
-                "employee",
-                "courier_company",
-                "storage_area",
-                "storage_slot",
-                "parcel",
-                "pickup_record",
-                "exception_record",
-                "parcel_event",
-                "login_attempt",
-                "security_audit_log",
-            ]
-        )
-        + " "
-        "THEN RAISE EXCEPTION 'Seed requires empty business tables; use a fresh validation database'; "
-        "END IF; END $$;",
+        "-- 仅空业务库可初始化；重复执行由 scripts/run_b.py 明确拒绝，不会重置现有数据。",
+        "SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED;",
+        "SET SESSION time_zone = '+08:00';",
+        "START TRANSACTION;",
     ]
 
     def insert(table: str, columns: list[str], rows: list[tuple]) -> None:
@@ -422,29 +400,6 @@ def main() -> None:
         ],
         audit_rows,
     )
-    for table in [
-        "account",
-        "customer",
-        "employee",
-        "courier_company",
-        "storage_area",
-        "parcel",
-        "pickup_record",
-        "exception_record",
-        "parcel_event",
-        "login_attempt",
-    ]:
-        column = {
-            "storage_area": "area_id",
-            "courier_company": "company_id",
-            "parcel_event": "event_id",
-            "login_attempt": "attempt_id",
-            "exception_record": "exception_id",
-            "pickup_record": "pickup_id",
-        }.get(table, table + "_id")
-        lines.append(
-            f"SELECT setval(pg_get_serial_sequence('{table}', '{column}'), (SELECT max({column}) FROM {table}));"
-        )
     lines += ["COMMIT;", ""]
     (ROOT / "sql/20_seed.sql").write_text(
         "\n".join(lines), encoding="utf-8", newline="\n"
