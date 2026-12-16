@@ -53,13 +53,15 @@ JOIN courier_company AS cc ON cc.company_id = p.company_id
 WHERE p.customer_id = fn_current_customer_id();
 
 -- 只读安全统计，不暴露审计明细中的身份或来源地址。
+-- occurred_at 以会话时区 +08:00 的本地时间存储，按日统计直接取 DATE(occurred_at)；
+-- 不应再叠加 +08 偏移（否则 16:00 之后的审计事件会被计入次日）。
 CREATE OR REPLACE SQL SECURITY DEFINER VIEW security_event_statistics_view AS
-SELECT DATE(CONVERT_TZ(occurred_at, '+00:00', '+08:00')) AS event_date,
+SELECT DATE(occurred_at) AS event_date,
        SUM(CASE WHEN action = 'LOGIN' AND result IN ('DENIED','FAILED') THEN 1 ELSE 0 END) AS login_failures,
        SUM(CASE WHEN action = 'PICKUP_VERIFY_FAIL' AND result IN ('DENIED','FAILED') THEN 1 ELSE 0 END) AS pickup_verify_failures,
        SUM(CASE WHEN action = 'PERMISSION_DENIED' AND result IN ('DENIED','FAILED') THEN 1 ELSE 0 END) AS permission_denials
 FROM security_audit_log
-GROUP BY DATE(CONVERT_TZ(occurred_at, '+00:00', '+08:00'));
+GROUP BY DATE(occurred_at);
 
 CREATE INDEX idx_parcel_customer_time ON parcel (customer_id, arrived_at);
 CREATE INDEX idx_parcel_status_time ON parcel (status, arrived_at);
