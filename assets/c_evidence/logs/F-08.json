@@ -1,0 +1,161 @@
+{
+  "run_id": "20261216-163657",
+  "database": "campus_parcel_c_apptest",
+  "case_id": "F-08",
+  "title": "包裹退回",
+  "conclusion": "通过",
+  "started_at": "2026-12-16T16:37:03+08:00",
+  "finished_at": "2026-12-16T16:37:03+08:00",
+  "input": "工作人员对待取包裹 POST /api/parcels/<id>/return 提交退回原因；核对状态、事件（人员/时间/原因）与审计、货位释放；再重复退回并对已退回包裹尝试取件。",
+  "expected": "退回成功：状态 RETURNED，写入 RETURN 事件（操作人员、时间、原因）与 RETURN 审计，货位释放；重复退回或取件均返回 409。",
+  "actual": "HTTP 200，parcel_id=21，status=RETURNED，slot_released=True；状态 RETURNED，RETURN 事件含操作人员/时间/原因：true；退回后货位已释放：0；重复退回被拒绝 409：409",
+  "checks_total": 8,
+  "checks_passed": 8,
+  "evidence_log": "logs/F-08.json",
+  "steps": [
+    {
+      "name": "办理包裹退回",
+      "client": "工作人员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/parcels/21/return",
+        "body": {
+          "reason": "收件人长期未取，按规定退回（应用测试虚构数据）"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "parcel_id": 21,
+            "slot_released": true,
+            "status": "RETURNED"
+          },
+          "message": "包裹已退回"
+        }
+      }
+    },
+    {
+      "name": "核对包裹状态与 RETURN 事件（人员/时间/原因）",
+      "sql": "SELECT p.status, (SELECT COUNT(*) FROM parcel_event AS e WHERE e.parcel_id = p.parcel_id AND e.event_type = 'RETURN') AS return_events, (SELECT e.operated_by FROM parcel_event AS e WHERE e.parcel_id = p.parcel_id AND e.event_type = 'RETURN') AS operated_by, (SELECT e.remark FROM parcel_event AS e WHERE e.parcel_id = p.parcel_id AND e.event_type = 'RETURN') AS remark, (SELECT COUNT(*) FROM parcel_event AS e WHERE e.parcel_id = p.parcel_id AND e.event_type = 'RETURN' AND e.before_status = 'WAITING' AND e.after_status = 'RETURNED' AND e.occurred_at IS NOT NULL) AS full_event FROM parcel AS p WHERE p.parcel_id = %s",
+      "params": [
+        21
+      ],
+      "result": [
+        {
+          "status": "RETURNED",
+          "return_events": 1,
+          "operated_by": 1,
+          "remark": "收件人长期未取，按规定退回（应用测试虚构数据）",
+          "full_event": 1
+        }
+      ]
+    },
+    {
+      "name": "核对 RETURN 审计",
+      "sql": "SELECT log_id, result, actor_account_id FROM security_audit_log WHERE action = 'RETURN' AND target_type = 'PARCEL' AND target_id = %s",
+      "params": [
+        21
+      ],
+      "result": [
+        {
+          "log_id": 102,
+          "result": "SUCCESS",
+          "actor_account_id": 41
+        }
+      ]
+    },
+    {
+      "name": "重复退回同一包裹",
+      "client": "工作人员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/parcels/21/return",
+        "body": {
+          "reason": "重复退回测试"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "code": 409,
+          "data": null,
+          "message": "仅待取件状态的包裹可以办理退回"
+        }
+      }
+    },
+    {
+      "name": "对已退回包裹发起取件",
+      "client": "工作人员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/parcels/21/pickup",
+        "body": {
+          "pickup_code": "000000"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "code": 409,
+          "data": null,
+          "message": "包裹当前状态不可办理取件"
+        }
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "name": "退回成功返回 200 与 RETURNED",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "状态 RETURNED，RETURN 事件含操作人员/时间/原因",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "RETURN 审计 1 条 SUCCESS 且操作者为工作人员账号",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "退回后货位已释放",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "name": "重复退回被拒绝 409",
+      "expected": 409,
+      "actual": 409,
+      "passed": true
+    },
+    {
+      "name": "重复退回提示",
+      "expected": "仅待取件状态的包裹可以办理退回",
+      "actual": "仅待取件状态的包裹可以办理退回",
+      "passed": true
+    },
+    {
+      "name": "已退回包裹取件被拒绝 409",
+      "expected": 409,
+      "actual": 409,
+      "passed": true
+    },
+    {
+      "name": "已退回包裹取件提示",
+      "expected": "包裹当前状态不可办理取件",
+      "actual": "包裹当前状态不可办理取件",
+      "passed": true
+    }
+  ]
+}

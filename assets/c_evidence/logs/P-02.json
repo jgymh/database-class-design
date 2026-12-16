@@ -1,0 +1,1001 @@
+{
+  "run_id": "20261216-163657",
+  "database": "campus_parcel_c_apptest",
+  "case_id": "P-02",
+  "title": "用户调用工作人员入库接口",
+  "conclusion": "通过",
+  "started_at": "2026-12-16T16:37:04+08:00",
+  "finished_at": "2026-12-16T16:37:04+08:00",
+  "input": "用户 test_customer_01 携带有效会话与 CSRF 令牌 POST /api/parcels（合法入库参数，tracking_no=C-FORBID-1216163701）。",
+  "expected": "请求被 403 拒绝，写入 PERMISSION_DENIED 审计，包裹与事件均未创建。",
+  "actual": "HTTP 403，message=无权执行该操作；入库被拒后无包裹残留：0；越权调用入库写入 PERMISSION_DENIED 审计：true",
+  "checks_total": 4,
+  "checks_passed": 4,
+  "evidence_log": "logs/P-02.json",
+  "steps": [
+    {
+      "name": "读取空闲货位选项",
+      "client": "工作人员",
+      "at": "2026-12-16T16:37:04+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/reference/options",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "areas": [
+              {
+                "area_id": 1,
+                "area_name": "A区"
+              },
+              {
+                "area_id": 2,
+                "area_name": "B区"
+              },
+              {
+                "area_id": 3,
+                "area_name": "C区"
+              }
+            ],
+            "companies": [
+              {
+                "company_id": 1,
+                "company_name": "测试快递公司1"
+              },
+              {
+                "company_id": 2,
+                "company_name": "测试快递公司2"
+              },
+              {
+                "company_id": 3,
+                "company_name": "测试快递公司3"
+              },
+              {
+                "company_id": 4,
+                "company_name": "测试快递公司4"
+              }
+            ],
+            "customers": [
+              {
+                "customer_id": 1,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0001",
+                "name": "测试用户01"
+              },
+              {
+                "customer_id": 2,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0002",
+                "name": "测试用户02"
+              },
+              {
+                "customer_id": 3,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0003",
+                "name": "测试用户03"
+              },
+              {
+                "customer_id": 4,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0004",
+                "name": "测试用户04"
+              },
+              {
+                "customer_id": 5,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0005",
+                "name": "测试用户05"
+              },
+              {
+                "customer_id": 6,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0006",
+                "name": "测试用户06"
+              },
+              {
+                "customer_id": 7,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0007",
+                "name": "测试用户07"
+              },
+              {
+                "customer_id": 8,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0008",
+                "name": "测试用户08"
+              },
+              {
+                "customer_id": 9,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0009",
+                "name": "测试用户09"
+              },
+              {
+                "customer_id": 10,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0010",
+                "name": "测试用户10"
+              },
+              {
+                "customer_id": 11,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0011",
+                "name": "测试用户11"
+              },
+              {
+                "customer_id": 12,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0012",
+                "name": "测试用户12"
+              },
+              {
+                "customer_id": 13,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0013",
+                "name": "测试用户13"
+              },
+              {
+                "customer_id": 14,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0014",
+                "name": "测试用户14"
+              },
+              {
+                "customer_id": 15,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0015",
+                "name": "测试用户15"
+              },
+              {
+                "customer_id": 16,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0016",
+                "name": "测试用户16"
+              },
+              {
+                "customer_id": 17,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0017",
+                "name": "测试用户17"
+              },
+              {
+                "customer_id": 18,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0018",
+                "name": "测试用户18"
+              },
+              {
+                "customer_id": 19,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0019",
+                "name": "测试用户19"
+              },
+              {
+                "customer_id": 20,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0020",
+                "name": "测试用户20"
+              },
+              {
+                "customer_id": 21,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0021",
+                "name": "测试用户21"
+              },
+              {
+                "customer_id": 22,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0022",
+                "name": "测试用户22"
+              },
+              {
+                "customer_id": 23,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0023",
+                "name": "测试用户23"
+              },
+              {
+                "customer_id": 24,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0024",
+                "name": "测试用户24"
+              },
+              {
+                "customer_id": 25,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0025",
+                "name": "测试用户25"
+              },
+              {
+                "customer_id": 26,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0026",
+                "name": "测试用户26"
+              },
+              {
+                "customer_id": 27,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0027",
+                "name": "测试用户27"
+              },
+              {
+                "customer_id": 28,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0028",
+                "name": "测试用户28"
+              },
+              {
+                "customer_id": 29,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0029",
+                "name": "测试用户29"
+              },
+              {
+                "customer_id": 30,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0030",
+                "name": "测试用户30"
+              },
+              {
+                "customer_id": 31,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0031",
+                "name": "测试用户31"
+              },
+              {
+                "customer_id": 32,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0032",
+                "name": "测试用户32"
+              },
+              {
+                "customer_id": 33,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0033",
+                "name": "测试用户33"
+              },
+              {
+                "customer_id": 34,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0034",
+                "name": "测试用户34"
+              },
+              {
+                "customer_id": 35,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0035",
+                "name": "测试用户35"
+              },
+              {
+                "customer_id": 36,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0036",
+                "name": "测试用户36"
+              },
+              {
+                "customer_id": 37,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0037",
+                "name": "测试用户37"
+              },
+              {
+                "customer_id": 38,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0038",
+                "name": "测试用户38"
+              },
+              {
+                "customer_id": 39,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0039",
+                "name": "测试用户39"
+              },
+              {
+                "customer_id": 40,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0040",
+                "name": "测试用户40"
+              },
+              {
+                "customer_id": 41,
+                "customer_type": "STUDENT",
+                "masked_phone": "139****5678",
+                "name": "应用测试学生"
+              },
+              {
+                "customer_id": 42,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****5678",
+                "name": "应用测试教职工"
+              }
+            ],
+            "overdue_days": 3,
+            "slots": [
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "01"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "02"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "03"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "04"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "05"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "06"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "07"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "08"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "09"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "10"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "11"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "12"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "13"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "14"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "15"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "16"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "17"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "18"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "19"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "20"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "21"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "22"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "23"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "24"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "25"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "26"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "27"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "28"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "29"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "30"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "31"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "32"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "33"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": false,
+                "is_occupied": false,
+                "slot_no": "34"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "01"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "02"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "03"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "04"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "05"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "06"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "07"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "08"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "09"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "10"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "11"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "12"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "13"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "14"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "15"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "16"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "17"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "18"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "19"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "20"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "21"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "22"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "23"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "24"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "25"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "26"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "27"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "28"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "29"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "30"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "31"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "32"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": false,
+                "is_occupied": false,
+                "slot_no": "33"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "01"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "02"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "03"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "04"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "05"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "06"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "07"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "08"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "09"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "10"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "11"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "12"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "13"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "14"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "15"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "16"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "17"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "18"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "19"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "20"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "21"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "22"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "23"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "24"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "25"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "26"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "27"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "28"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "29"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "30"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "31"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "32"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": false,
+                "is_occupied": false,
+                "slot_no": "33"
+              }
+            ]
+          },
+          "message": "ok"
+        }
+      }
+    },
+    {
+      "name": "客户调用入库接口 POST /api/parcels",
+      "client": "客户甲",
+      "at": "2026-12-16T16:37:04+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/parcels",
+        "body": {
+          "company_id": 1,
+          "tracking_no": "C-FORBID-1216163701",
+          "customer_id": 1,
+          "area_id": 3,
+          "slot_no": "07"
+        }
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "code": 403,
+          "data": null,
+          "message": "无权执行该操作"
+        }
+      }
+    },
+    {
+      "name": "核对包裹未创建且货位未被占用",
+      "sql": "SELECT COUNT(*) AS parcel_rows FROM parcel WHERE tracking_no = %s",
+      "params": [
+        "C-FORBID-1216163701"
+      ],
+      "result": [
+        {
+          "parcel_rows": 0
+        }
+      ]
+    },
+    {
+      "name": "核对 PERMISSION_DENIED 审计（target=PARCEL）",
+      "sql": "SELECT action, result, actor_account_id, target_type, detail FROM security_audit_log WHERE action = 'PERMISSION_DENIED' AND actor_account_id = 1 AND target_type = 'PARCEL' AND detail LIKE '%/api/parcels%' ORDER BY log_id DESC LIMIT 1",
+      "params": [],
+      "result": [
+        {
+          "action": "PERMISSION_DENIED",
+          "result": "DENIED",
+          "actor_account_id": 1,
+          "target_type": "PARCEL",
+          "detail": "角色 CUSTOMER 访问 POST /api/parcels 被拒绝"
+        }
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "name": "客户调用入库接口被拒绝 403",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "入库被拒后无包裹残留",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "name": "货位仍空闲",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "name": "越权调用入库写入 PERMISSION_DENIED 审计",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    }
+  ]
+}

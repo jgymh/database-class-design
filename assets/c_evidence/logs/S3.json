@@ -1,0 +1,117 @@
+{
+  "run_id": "20261216-163657",
+  "database": "campus_parcel_c_apptest",
+  "case_id": "S3",
+  "title": "普通用户调用管理员基础数据接口",
+  "conclusion": "通过",
+  "started_at": "2026-12-16T16:37:04+08:00",
+  "finished_at": "2026-12-16T16:37:04+08:00",
+  "input": "用户 test_customer_01 携带有效会话与 CSRF 令牌调用 POST /api/admin/courier_companies （company_name=c_cust_1216163701）与 GET /api/admin/customers。",
+  "expected": "请求被 403 拒绝且基础数据未变化；security_audit_log 记录 PERMISSION_DENIED（actor=用户账号，target_type=COMPANY，detail 含请求方法与路径）。",
+  "actual": "POST /api/admin/courier_companies → HTTP 403，message=无权执行该操作；客户调用管理员查询接口被拒绝 403：403；写入 PERMISSION_DENIED 审计（target_type=COMPANY）：true",
+  "checks_total": 4,
+  "checks_passed": 4,
+  "evidence_log": "logs/S3.json",
+  "steps": [
+    {
+      "name": "客户调用管理员新增快递公司接口",
+      "client": "客户甲",
+      "at": "2026-12-16T16:37:04+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/courier_companies",
+        "body": {
+          "company_name": "c_cust_1216163701",
+          "contact_phone": "010-00000003"
+        }
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "code": 403,
+          "data": null,
+          "message": "无权执行该操作"
+        }
+      }
+    },
+    {
+      "name": "客户调用管理员用户列表接口",
+      "client": "客户甲",
+      "at": "2026-12-16T16:37:04+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/admin/customers",
+        "body": null
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "code": 403,
+          "data": null,
+          "message": "无权执行该操作"
+        }
+      }
+    },
+    {
+      "name": "核对快递公司未创建",
+      "sql": "SELECT COUNT(*) AS n FROM courier_company WHERE company_name = %s",
+      "params": [
+        "c_cust_1216163701"
+      ],
+      "result": [
+        {
+          "n": 0
+        }
+      ]
+    },
+    {
+      "name": "核对 PERMISSION_DENIED 审计",
+      "sql": "SELECT log_id, action, result, actor_account_id, target_type, detail FROM security_audit_log WHERE action = 'PERMISSION_DENIED' AND actor_account_id = 1 AND detail LIKE '%/api/admin/%' ORDER BY log_id DESC LIMIT 4",
+      "params": [],
+      "result": [
+        {
+          "log_id": 126,
+          "action": "PERMISSION_DENIED",
+          "result": "DENIED",
+          "actor_account_id": 1,
+          "target_type": "ACCOUNT",
+          "detail": "角色 CUSTOMER 访问 GET /api/admin/customers 被拒绝"
+        },
+        {
+          "log_id": 124,
+          "action": "PERMISSION_DENIED",
+          "result": "DENIED",
+          "actor_account_id": 1,
+          "target_type": "COMPANY",
+          "detail": "角色 CUSTOMER 访问 POST /api/admin/courier_companies 被拒绝"
+        }
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "name": "客户调用管理员写接口被拒绝 403",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "客户调用管理员查询接口被拒绝 403",
+      "expected": 403,
+      "actual": 403,
+      "passed": true
+    },
+    {
+      "name": "管理员基础数据未变化",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "name": "写入 PERMISSION_DENIED 审计（target_type=COMPANY）",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    }
+  ]
+}

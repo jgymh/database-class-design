@@ -1,0 +1,348 @@
+{
+  "run_id": "20261216-163657",
+  "database": "campus_parcel_c_apptest",
+  "case_id": "F-07",
+  "title": "异常登记与处理（OPEN 禁止取件，RESOLVED 后可继续）",
+  "conclusion": "通过",
+  "started_at": "2026-12-16T16:37:02+08:00",
+  "finished_at": "2026-12-16T16:37:03+08:00",
+  "input": "工作人员对无异常待取包裹 POST /api/parcels/<id>/exceptions 登记 DAMAGED 异常，重复登记；异常 OPEN 时以正确取件码取件；GET /api/exceptions 查询；POST /api/exceptions/<id>/resolve 解决并重复解决；解决后再次取件。",
+  "expected": "登记成功状态 OPEN、重复登记 409；OPEN 期间取件被 409 拒绝且不改状态；解决后状态 RESOLVED 并写 EXCEPTION_RESOLVE 事件与审计；随后正常取件成功并释放货位。",
+  "actual": "HTTP 200，exception_id=13，status=OPEN；重复登记 OPEN 异常被拒绝 409：409；OPEN 异常阻断取件 409：409；异常列表按 parcel_id 查询到 1 条 OPEN 异常：true；HTTP 200，exception_id=13，status=RESOLVED；异常记录含处理人/时间/说明，事件 EXCEPTION_OPEN 与 EXCEPTION_RESOLVE 各 1 条：true；HTTP 200，status=PICKED_UP，货位 1-20 已释放",
+  "checks_total": 13,
+  "checks_passed": 13,
+  "evidence_log": "logs/F-07.json",
+  "steps": [
+    {
+      "name": "登记包裹异常",
+      "client": "工作人员",
+      "at": "2026-12-16T16:37:02+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/parcels/20/exceptions",
+        "body": {
+          "exception_type": "DAMAGED",
+          "description": "外包装破损，待收件人确认（应用测试虚构数据）"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "description": "外包装破损，待收件人确认（应用测试虚构数据）",
+            "exception_id": 13,
+            "exception_type": "DAMAGED",
+            "parcel_id": 20,
+            "reported_at": "2026-12-16T08:37:02+00:00",
+            "status": "OPEN"
+          },
+          "message": "异常已登记"
+        }
+      }
+    },
+    {
+      "name": "为同一包裹重复登记异常",
+      "client": "工作人员",
+      "at": "2026-12-16T16:37:02+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/parcels/20/exceptions",
+        "body": {
+          "exception_type": "OTHER",
+          "description": "重复登记测试"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "code": 409,
+          "data": null,
+          "message": "该包裹已有未解决的异常"
+        }
+      }
+    },
+    {
+      "name": "异常 OPEN 期间以正确取件码取件",
+      "client": "工作人员",
+      "at": "2026-12-16T16:37:02+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/parcels/20/pickup",
+        "body": {
+          "pickup_code": "<正确取件码，已脱敏>"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "code": 409,
+          "data": null,
+          "message": "该包裹存在未解决异常，暂不能取件"
+        }
+      }
+    },
+    {
+      "name": "核对阻断后业务状态未变",
+      "sql": "SELECT p.status, (SELECT COUNT(*) FROM pickup_record AS pr WHERE pr.parcel_id = p.parcel_id) AS pickup_rows FROM parcel AS p WHERE p.parcel_id = %s",
+      "params": [
+        20
+      ],
+      "result": [
+        {
+          "status": "WAITING",
+          "pickup_rows": 0
+        }
+      ]
+    },
+    {
+      "name": "按包裹查询异常列表",
+      "client": "工作人员",
+      "at": "2026-12-16T16:37:02+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/exceptions?parcel_id=20&limit=20",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "count": 1,
+            "items": [
+              {
+                "company_name": "测试快递公司2",
+                "customer_name": "测试用户09",
+                "description": "外包装破损，待收件人确认（应用测试虚构数据）",
+                "exception_id": 13,
+                "exception_type": "DAMAGED",
+                "parcel_id": 20,
+                "parcel_status": "WAITING",
+                "reported_at": "2026-12-16T08:37:02+00:00",
+                "reported_by": 1,
+                "reported_by_name": "测试工作人员01",
+                "resolution": null,
+                "resolved_at": null,
+                "resolved_by": null,
+                "resolved_by_name": null,
+                "status": "OPEN",
+                "tracking_no": "TEST-PARCEL-00020"
+              }
+            ]
+          },
+          "message": "ok"
+        }
+      }
+    },
+    {
+      "name": "解决异常",
+      "client": "工作人员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/exceptions/13/resolve",
+        "body": {
+          "resolution": "已联系收件人确认，重新包装后继续派送（应用测试虚构数据）"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "exception_id": 13,
+            "parcel_id": 20,
+            "status": "RESOLVED"
+          },
+          "message": "异常已解决"
+        }
+      }
+    },
+    {
+      "name": "重复解决同一异常",
+      "client": "工作人员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/exceptions/13/resolve",
+        "body": {
+          "resolution": "重复处理测试"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "code": 409,
+          "data": null,
+          "message": "该异常已解决，不能重复处理"
+        }
+      }
+    },
+    {
+      "name": "核对异常记录、事件与审计",
+      "sql": "SELECT e.status, e.resolved_by, (e.resolved_at IS NOT NULL) AS has_resolved_at, e.resolution, (SELECT COUNT(*) FROM parcel_event AS pe WHERE pe.parcel_id = e.parcel_id AND pe.event_type = 'EXCEPTION_OPEN') AS open_events, (SELECT COUNT(*) FROM parcel_event AS pe WHERE pe.parcel_id = e.parcel_id AND pe.event_type = 'EXCEPTION_RESOLVE') AS resolve_events FROM exception_record AS e WHERE e.exception_id = %s",
+      "params": [
+        13
+      ],
+      "result": [
+        {
+          "status": "RESOLVED",
+          "resolved_by": 1,
+          "has_resolved_at": true,
+          "resolution": "已联系收件人确认，重新包装后继续派送（应用测试虚构数据）",
+          "open_events": 1,
+          "resolve_events": 1
+        }
+      ]
+    },
+    {
+      "name": "核对 EXCEPTION_RESOLVE 审计",
+      "sql": "SELECT log_id, action, result FROM security_audit_log WHERE action = 'EXCEPTION_RESOLVE' AND target_type = 'PARCEL' AND target_id = %s ORDER BY log_id",
+      "params": [
+        20
+      ],
+      "result": [
+        {
+          "log_id": 98,
+          "action": "EXCEPTION_RESOLVE",
+          "result": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "name": "异常解决后再次取件",
+      "client": "工作人员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/parcels/20/pickup",
+        "body": {
+          "pickup_code": "<正确取件码，已脱敏>"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "parcel_id": 20,
+            "picked_up_at": "2026-12-16T08:37:03+00:00",
+            "pickup_id": 77,
+            "slot_released": true,
+            "status": "PICKED_UP"
+          },
+          "message": "取件成功"
+        }
+      }
+    },
+    {
+      "name": "核对解决后取件的记录与事件",
+      "sql": "SELECT p.status, (SELECT COUNT(*) FROM pickup_record AS pr WHERE pr.parcel_id = p.parcel_id) AS pickup_rows, (SELECT COUNT(*) FROM parcel_event AS e WHERE e.parcel_id = p.parcel_id AND e.event_type = 'PICKUP') AS pickup_events FROM parcel AS p WHERE p.parcel_id = %s",
+      "params": [
+        20
+      ],
+      "result": [
+        {
+          "status": "PICKED_UP",
+          "pickup_rows": 1,
+          "pickup_events": 1
+        }
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "name": "异常登记成功且状态 OPEN",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "重复登记 OPEN 异常被拒绝 409",
+      "expected": 409,
+      "actual": 409,
+      "passed": true
+    },
+    {
+      "name": "重复登记提示",
+      "expected": "该包裹已有未解决的异常",
+      "actual": "该包裹已有未解决的异常",
+      "passed": true
+    },
+    {
+      "name": "OPEN 异常阻断取件 409",
+      "expected": 409,
+      "actual": 409,
+      "passed": true
+    },
+    {
+      "name": "阻断取件提示",
+      "expected": "该包裹存在未解决异常，暂不能取件",
+      "actual": "该包裹存在未解决异常，暂不能取件",
+      "passed": true
+    },
+    {
+      "name": "阻断后仍为 WAITING 且无取件记录",
+      "expected": {
+        "status": "WAITING",
+        "pickup_rows": 0
+      },
+      "actual": {
+        "status": "WAITING",
+        "pickup_rows": 0
+      },
+      "passed": true
+    },
+    {
+      "name": "异常列表按 parcel_id 查询到 1 条 OPEN 异常",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "异常解决成功且状态 RESOLVED",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "重复解决异常被拒绝 409",
+      "expected": 409,
+      "actual": 409,
+      "passed": true
+    },
+    {
+      "name": "异常记录含处理人/时间/说明，事件 EXCEPTION_OPEN 与 EXCEPTION_RESOLVE 各 1 条",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "EXCEPTION_RESOLVE 审计 1 条 SUCCESS",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "异常解决后可正常取件 PICKED_UP",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "解决后取件记录/事件各 1 条",
+      "expected": {
+        "status": "PICKED_UP",
+        "pickup_rows": 1,
+        "pickup_events": 1
+      },
+      "actual": {
+        "status": "PICKED_UP",
+        "pickup_rows": 1,
+        "pickup_events": 1
+      },
+      "passed": true
+    }
+  ]
+}

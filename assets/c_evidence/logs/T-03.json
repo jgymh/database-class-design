@@ -1,0 +1,129 @@
+{
+  "run_id": "20261216-163657",
+  "database": "campus_parcel_c_apptest",
+  "case_id": "T-03",
+  "title": "核验失败与审计留痕的一致性",
+  "conclusion": "通过",
+  "started_at": "2026-12-16T16:37:04+08:00",
+  "finished_at": "2026-12-16T16:37:04+08:00",
+  "input": "记录失败前包裹/取件记录/事件/货位/登录失败计数快照；工作人员对无异常待取包裹提交错误 6 位取件码（与正确码不同）；请求返回 422 后再查询数据库。",
+  "expected": "错误取件码返回 422（剩余 4 次）；PICKUP_VERIFY_FAIL 审计日志已提交 1 条；包裹仍 WAITING、无取件记录、事件数不变、货位仍占用；登录失败计数与 login_attempt 不受影响。",
+  "actual": "HTTP 422，remaining_attempts=4，message=取件码不正确，还可尝试 4 次；失败审计 1 条 PICKUP_VERIFY_FAIL/FAILED，无 PICKUP 审计：true；业务状态未变：WAITING、无取件记录、事件数不变：true；取件核验失败不影响账号登录失败计数：{\"failed_attempts\": 0, \"locked_until\": null}",
+  "checks_total": 7,
+  "checks_passed": 7,
+  "evidence_log": "logs/T-03.json",
+  "steps": [
+    {
+      "name": "失败前快照",
+      "note": {
+        "event_rows": 1,
+        "login_attempt_rows": 1,
+        "account": {
+          "failed_attempts": 0,
+          "locked_until": null
+        }
+      }
+    },
+    {
+      "name": "提交错误取件码核验",
+      "client": "工作人员",
+      "at": "2026-12-16T16:37:04+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/parcels/22/pickup",
+        "body": {
+          "pickup_code": "000000"
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "code": 422,
+          "data": {
+            "remaining_attempts": 4
+          },
+          "message": "取件码不正确，还可尝试 4 次"
+        }
+      }
+    },
+    {
+      "name": "核对失败审计已提交且业务状态未变",
+      "sql": "SELECT p.status, (SELECT COUNT(*) FROM pickup_record AS pr WHERE pr.parcel_id = p.parcel_id) AS pickup_rows, (SELECT COUNT(*) FROM parcel_event AS pe WHERE pe.parcel_id = p.parcel_id) AS event_rows, (SELECT COUNT(*) FROM security_audit_log AS l WHERE l.action = 'PICKUP_VERIFY_FAIL' AND l.result = 'FAILED' AND l.target_type = 'PARCEL' AND l.target_id = p.parcel_id) AS fail_logs, (SELECT COUNT(*) FROM security_audit_log AS l WHERE l.action = 'PICKUP' AND l.target_id = p.parcel_id) AS pickup_logs FROM parcel AS p WHERE p.parcel_id = %s",
+      "params": [
+        22
+      ],
+      "result": [
+        {
+          "status": "WAITING",
+          "pickup_rows": 0,
+          "event_rows": 1,
+          "fail_logs": 1,
+          "pickup_logs": 0
+        }
+      ]
+    },
+    {
+      "name": "核对失败审计明细",
+      "sql": "SELECT actor_account_id, detail FROM security_audit_log WHERE action = 'PICKUP_VERIFY_FAIL' AND result = 'FAILED' AND target_type = 'PARCEL' AND target_id = %s ORDER BY log_id",
+      "params": [
+        22
+      ],
+      "result": [
+        {
+          "actor_account_id": 41,
+          "detail": "取件码核验失败（连续第 1 次）"
+        }
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "name": "错误取件码返回 422 且剩余 4 次",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "失败审计 1 条 PICKUP_VERIFY_FAIL/FAILED，无 PICKUP 审计",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "业务状态未变：WAITING、无取件记录、事件数不变",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "货位仍被占用",
+      "expected": 1,
+      "actual": 1,
+      "passed": true
+    },
+    {
+      "name": "取件核验失败不影响账号登录失败计数",
+      "expected": {
+        "failed_attempts": 0,
+        "locked_until": null
+      },
+      "actual": {
+        "failed_attempts": 0,
+        "locked_until": null
+      },
+      "passed": true
+    },
+    {
+      "name": "取件核验失败不新增 login_attempt",
+      "expected": 1,
+      "actual": 1,
+      "passed": true
+    },
+    {
+      "name": "失败审计记录操作者与连续次数",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    }
+  ]
+}

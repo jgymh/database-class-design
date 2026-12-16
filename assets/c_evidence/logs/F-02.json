@@ -1,0 +1,325 @@
+{
+  "run_id": "20261216-163657",
+  "database": "campus_parcel_c_apptest",
+  "case_id": "F-02",
+  "title": "创建学生 / 教职工用户（父子类同事务与唯一性）",
+  "conclusion": "通过",
+  "started_at": "2026-12-16T16:37:01+08:00",
+  "finished_at": "2026-12-16T16:37:02+08:00",
+  "input": "管理员 POST /api/admin/customers：学生 c_stu_1216163701（学号 CS1216163701，专业 计算机科学与技术）、教职工 c_emp_1216163701（工号 ES1216163701，部门 后勤保障处），口令为测试口令；再以新用户名重复学号 CS1216163701、以重复用户名 c_stu_1216163701 重复注册；最后用新学生账号登录。",
+  "expected": "学生与教职工的账号、customer 及对应子类（student_customer / staff_customer）在同一事务写入；重复学号/用户名被 409 拒绝且无残留账号或子类记录；新学生账号可正常登录。",
+  "actual": "HTTP 200，customer_id=41；account(role=CUSTOMER, argon2id_v1)+customer(STUDENT)+student_customer 一致；HTTP 200，customer_id=42；account(CUSTOMER)+customer(STAFF_MEMBER)+staff_customer 一致；account=0、customer=0、student_customer 仅原 1 条；重复用户名被拒绝 409：409；HTTP 200，role=CUSTOMER，customer_id=41",
+  "checks_total": 12,
+  "checks_passed": 12,
+  "evidence_log": "logs/F-02.json",
+  "steps": [
+    {
+      "name": "创建学生用户",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:01+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/customers",
+        "body": {
+          "username": "c_stu_1216163701",
+          "password": "***",
+          "name": "应用测试学生",
+          "phone": "13912345678",
+          "customer_type": "STUDENT",
+          "student_no": "CS1216163701",
+          "major": "计算机科学与技术"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "account_id": 45,
+            "customer_id": 41,
+            "customer_type": "STUDENT",
+            "department": null,
+            "major": "计算机科学与技术",
+            "masked_phone": "139****5678",
+            "name": "应用测试学生",
+            "staff_no": null,
+            "student_no": "CS1216163701",
+            "username": "c_stu_1216163701"
+          },
+          "message": "用户已创建"
+        }
+      }
+    },
+    {
+      "name": "核对学生：账号、customer、student_customer 一致",
+      "sql": "SELECT a.role, a.is_active, a.pwd_algo, (a.password_hash LIKE '$argon2id$%%') AS argon2, cu.customer_type, su.student_no, su.major, (SELECT COUNT(*) FROM staff_customer AS sc WHERE sc.customer_id = cu.customer_id) AS staff_subtype_rows FROM account AS a JOIN customer AS cu ON cu.account_id = a.account_id JOIN student_customer AS su ON su.customer_id = cu.customer_id WHERE a.username = %s",
+      "params": [
+        "c_stu_1216163701"
+      ],
+      "result": [
+        {
+          "role": "CUSTOMER",
+          "is_active": true,
+          "pwd_algo": "argon2id_v1",
+          "argon2": true,
+          "customer_type": "STUDENT",
+          "student_no": "CS1216163701",
+          "major": "计算机科学与技术",
+          "staff_subtype_rows": 0
+        }
+      ]
+    },
+    {
+      "name": "创建教职工用户",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:01+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/customers",
+        "body": {
+          "username": "c_emp_1216163701",
+          "password": "***",
+          "name": "应用测试教职工",
+          "phone": "13812345678",
+          "customer_type": "STAFF_MEMBER",
+          "staff_no": "ES1216163701",
+          "department": "后勤保障处"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "account_id": 46,
+            "customer_id": 42,
+            "customer_type": "STAFF_MEMBER",
+            "department": "后勤保障处",
+            "major": null,
+            "masked_phone": "138****5678",
+            "name": "应用测试教职工",
+            "staff_no": "ES1216163701",
+            "student_no": null,
+            "username": "c_emp_1216163701"
+          },
+          "message": "用户已创建"
+        }
+      }
+    },
+    {
+      "name": "核对教职工：账号、customer、staff_customer 一致",
+      "sql": "SELECT a.role, cu.customer_type, sc.staff_no, sc.department, (SELECT COUNT(*) FROM student_customer AS su WHERE su.customer_id = cu.customer_id) AS student_subtype_rows FROM account AS a JOIN customer AS cu ON cu.account_id = a.account_id JOIN staff_customer AS sc ON sc.customer_id = cu.customer_id WHERE a.username = %s",
+      "params": [
+        "c_emp_1216163701"
+      ],
+      "result": [
+        {
+          "role": "CUSTOMER",
+          "customer_type": "STAFF_MEMBER",
+          "staff_no": "ES1216163701",
+          "department": "后勤保障处",
+          "student_subtype_rows": 0
+        }
+      ]
+    },
+    {
+      "name": "新用户名 + 重复学号创建学生",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:02+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/customers",
+        "body": {
+          "username": "c_stu2_1216163701",
+          "password": "***",
+          "name": "重复学号测试",
+          "phone": "13912340001",
+          "customer_type": "STUDENT",
+          "student_no": "CS1216163701",
+          "major": "软件工程"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "code": 409,
+          "data": null,
+          "message": "学号已存在"
+        }
+      }
+    },
+    {
+      "name": "核对重复学号失败后无残留",
+      "sql": "SELECT (SELECT COUNT(*) FROM account WHERE username = %s) AS account_rows, (SELECT COUNT(*) FROM customer AS cu JOIN account AS a ON a.account_id = cu.account_id WHERE a.username = %s) AS customer_rows, (SELECT COUNT(*) FROM student_customer WHERE student_no = %s) AS student_rows",
+      "params": [
+        "c_stu2_1216163701",
+        "c_stu2_1216163701",
+        "CS1216163701"
+      ],
+      "result": [
+        {
+          "account_rows": 0,
+          "customer_rows": 0,
+          "student_rows": 1
+        }
+      ]
+    },
+    {
+      "name": "重复用户名创建学生",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:02+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/customers",
+        "body": {
+          "username": "c_stu_1216163701",
+          "password": "***",
+          "name": "重复用户名测试",
+          "phone": "13912340002",
+          "customer_type": "STUDENT",
+          "student_no": "CS21216163701",
+          "major": "软件工程"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "code": 409,
+          "data": null,
+          "message": "用户名已存在"
+        }
+      }
+    },
+    {
+      "name": "核对重复用户名失败后无残留子类",
+      "sql": "SELECT (SELECT COUNT(*) FROM account WHERE username = %s) AS account_rows, (SELECT COUNT(*) FROM student_customer WHERE student_no = %s) AS student_rows",
+      "params": [
+        "c_stu_1216163701",
+        "CS21216163701"
+      ],
+      "result": [
+        {
+          "account_rows": 1,
+          "student_rows": 0
+        }
+      ]
+    },
+    {
+      "name": "新学生账号登录",
+      "client": "新学生账号",
+      "at": "2026-12-16T16:37:02+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "body": {
+          "username": "c_stu_1216163701",
+          "password": "***"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "account_id": 45,
+            "csrf_token": "***",
+            "customer_id": 41,
+            "display_name": "应用测试学生",
+            "employee_id": null,
+            "role": "CUSTOMER",
+            "username": "c_stu_1216163701"
+          },
+          "message": "登录成功"
+        }
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "name": "创建学生用户成功",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "响应手机号已脱敏",
+      "expected": "139****5678",
+      "actual": "139****5678",
+      "passed": true
+    },
+    {
+      "name": "学生账号/用户/学生子类同一事务写入且无多余子类",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "创建教职工用户成功",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "教职工账号/用户/教职工子类一致",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "重复学号被拒绝 409",
+      "expected": 409,
+      "actual": 409,
+      "passed": true
+    },
+    {
+      "name": "重复学号提示",
+      "expected": "学号已存在",
+      "actual": "学号已存在",
+      "passed": true
+    },
+    {
+      "name": "重复学号事务回滚无残留账号/用户/子类",
+      "expected": {
+        "account_rows": 0,
+        "customer_rows": 0,
+        "student_rows": 1
+      },
+      "actual": {
+        "account_rows": 0,
+        "customer_rows": 0,
+        "student_rows": 1
+      },
+      "passed": true
+    },
+    {
+      "name": "重复用户名被拒绝 409",
+      "expected": 409,
+      "actual": 409,
+      "passed": true
+    },
+    {
+      "name": "重复用户名提示",
+      "expected": "用户名已存在",
+      "actual": "用户名已存在",
+      "passed": true
+    },
+    {
+      "name": "重复用户名事务回滚无残留子类",
+      "expected": {
+        "account_rows": 1,
+        "student_rows": 0
+      },
+      "actual": {
+        "account_rows": 1,
+        "student_rows": 0
+      },
+      "passed": true
+    },
+    {
+      "name": "新学生账号登录成功且绑定同一 customer_id",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    }
+  ]
+}

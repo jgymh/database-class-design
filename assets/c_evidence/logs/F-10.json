@@ -1,0 +1,1747 @@
+{
+  "run_id": "20261216-163657",
+  "database": "campus_parcel_c_apptest",
+  "case_id": "F-10",
+  "title": "基础数据维护与管理员审计查询",
+  "conclusion": "通过",
+  "started_at": "2026-12-16T16:37:03+08:00",
+  "finished_at": "2026-12-16T16:37:04+08:00",
+  "input": "管理员维护货位启停（停用空闲货位后工作人员入库、停用待取占用货位）、启停账号（F-02 学生账号，停用后旧会话访问 /api/auth/me）、新增/修改/删除快递公司（被引用公司 1 与新建未引用公司）、尝试停用当前登录管理员账号；最后查询审计日志列表、哈希链校验与登录尝试。",
+  "expected": "停用货位后入库被拒 409、占用货位不可停用；停用账号立即生效（旧会话 401、数据库 is_active=false）；被引用数据删除被 409 拒绝，未引用数据可增改删；不能停用当前登录账号（422）；审计日志与登录尝试可查询且哈希链校验有效。",
+  "actual": "HTTP 200，货位 3-07 is_enabled=False；停用货位入库被拒绝 409：409；停用待取占用货位被拒绝 409：409；停用账号成功：true；停用账号的旧会话立即失效 401：401；不能停用当前登录账号 422：422；被引用快递公司删除被拒绝 409：409；新增快递公司成功：true；删除未引用快递公司成功：true；返回 5 条，共 51 条，含前哈希/本行哈希；按动作过滤审计日志生效：true；valid=True，共 51 条，最后 log_id=102；命中 3 条（共 3 条）",
+  "checks_total": 25,
+  "checks_passed": 25,
+  "evidence_log": "logs/F-10.json",
+  "steps": [
+    {
+      "name": "重新读取货位占用选项",
+      "client": "工作人员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/reference/options",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "areas": [
+              {
+                "area_id": 1,
+                "area_name": "A区"
+              },
+              {
+                "area_id": 2,
+                "area_name": "B区"
+              },
+              {
+                "area_id": 3,
+                "area_name": "C区"
+              }
+            ],
+            "companies": [
+              {
+                "company_id": 1,
+                "company_name": "测试快递公司1"
+              },
+              {
+                "company_id": 2,
+                "company_name": "测试快递公司2"
+              },
+              {
+                "company_id": 3,
+                "company_name": "测试快递公司3"
+              },
+              {
+                "company_id": 4,
+                "company_name": "测试快递公司4"
+              }
+            ],
+            "customers": [
+              {
+                "customer_id": 1,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0001",
+                "name": "测试用户01"
+              },
+              {
+                "customer_id": 2,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0002",
+                "name": "测试用户02"
+              },
+              {
+                "customer_id": 3,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0003",
+                "name": "测试用户03"
+              },
+              {
+                "customer_id": 4,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0004",
+                "name": "测试用户04"
+              },
+              {
+                "customer_id": 5,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0005",
+                "name": "测试用户05"
+              },
+              {
+                "customer_id": 6,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0006",
+                "name": "测试用户06"
+              },
+              {
+                "customer_id": 7,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0007",
+                "name": "测试用户07"
+              },
+              {
+                "customer_id": 8,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0008",
+                "name": "测试用户08"
+              },
+              {
+                "customer_id": 9,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0009",
+                "name": "测试用户09"
+              },
+              {
+                "customer_id": 10,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0010",
+                "name": "测试用户10"
+              },
+              {
+                "customer_id": 11,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0011",
+                "name": "测试用户11"
+              },
+              {
+                "customer_id": 12,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0012",
+                "name": "测试用户12"
+              },
+              {
+                "customer_id": 13,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0013",
+                "name": "测试用户13"
+              },
+              {
+                "customer_id": 14,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0014",
+                "name": "测试用户14"
+              },
+              {
+                "customer_id": 15,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0015",
+                "name": "测试用户15"
+              },
+              {
+                "customer_id": 16,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0016",
+                "name": "测试用户16"
+              },
+              {
+                "customer_id": 17,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0017",
+                "name": "测试用户17"
+              },
+              {
+                "customer_id": 18,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0018",
+                "name": "测试用户18"
+              },
+              {
+                "customer_id": 19,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0019",
+                "name": "测试用户19"
+              },
+              {
+                "customer_id": 20,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0020",
+                "name": "测试用户20"
+              },
+              {
+                "customer_id": 21,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0021",
+                "name": "测试用户21"
+              },
+              {
+                "customer_id": 22,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0022",
+                "name": "测试用户22"
+              },
+              {
+                "customer_id": 23,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0023",
+                "name": "测试用户23"
+              },
+              {
+                "customer_id": 24,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0024",
+                "name": "测试用户24"
+              },
+              {
+                "customer_id": 25,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0025",
+                "name": "测试用户25"
+              },
+              {
+                "customer_id": 26,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0026",
+                "name": "测试用户26"
+              },
+              {
+                "customer_id": 27,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0027",
+                "name": "测试用户27"
+              },
+              {
+                "customer_id": 28,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0028",
+                "name": "测试用户28"
+              },
+              {
+                "customer_id": 29,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0029",
+                "name": "测试用户29"
+              },
+              {
+                "customer_id": 30,
+                "customer_type": "STUDENT",
+                "masked_phone": "138****0030",
+                "name": "测试用户30"
+              },
+              {
+                "customer_id": 31,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0031",
+                "name": "测试用户31"
+              },
+              {
+                "customer_id": 32,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0032",
+                "name": "测试用户32"
+              },
+              {
+                "customer_id": 33,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0033",
+                "name": "测试用户33"
+              },
+              {
+                "customer_id": 34,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0034",
+                "name": "测试用户34"
+              },
+              {
+                "customer_id": 35,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0035",
+                "name": "测试用户35"
+              },
+              {
+                "customer_id": 36,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0036",
+                "name": "测试用户36"
+              },
+              {
+                "customer_id": 37,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0037",
+                "name": "测试用户37"
+              },
+              {
+                "customer_id": 38,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0038",
+                "name": "测试用户38"
+              },
+              {
+                "customer_id": 39,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0039",
+                "name": "测试用户39"
+              },
+              {
+                "customer_id": 40,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****0040",
+                "name": "测试用户40"
+              },
+              {
+                "customer_id": 41,
+                "customer_type": "STUDENT",
+                "masked_phone": "139****5678",
+                "name": "应用测试学生"
+              },
+              {
+                "customer_id": 42,
+                "customer_type": "STAFF_MEMBER",
+                "masked_phone": "138****5678",
+                "name": "应用测试教职工"
+              }
+            ],
+            "overdue_days": 3,
+            "slots": [
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "01"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "02"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "03"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "04"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "05"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "06"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "07"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "08"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "09"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "10"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "11"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "12"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "13"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "14"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "15"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "16"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "17"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "18"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "19"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "20"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "21"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "22"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "23"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "24"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "25"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "26"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "27"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "28"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "29"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "30"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "31"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "32"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "33"
+              },
+              {
+                "area_id": 1,
+                "is_enabled": false,
+                "is_occupied": false,
+                "slot_no": "34"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "01"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "02"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "03"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "04"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "05"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "06"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "07"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "08"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "09"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "10"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "11"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "12"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "13"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "14"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "15"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "16"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "17"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "18"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "19"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "20"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "21"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "22"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "23"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "24"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "25"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "26"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "27"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "28"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "29"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "30"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "31"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "32"
+              },
+              {
+                "area_id": 2,
+                "is_enabled": false,
+                "is_occupied": false,
+                "slot_no": "33"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "01"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "02"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "03"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "04"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "05"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": true,
+                "slot_no": "06"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "07"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "08"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "09"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "10"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "11"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "12"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "13"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "14"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "15"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "16"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "17"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "18"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "19"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "20"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "21"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "22"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "23"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "24"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "25"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "26"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "27"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "28"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "29"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "30"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "31"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": true,
+                "is_occupied": false,
+                "slot_no": "32"
+              },
+              {
+                "area_id": 3,
+                "is_enabled": false,
+                "is_occupied": false,
+                "slot_no": "33"
+              }
+            ]
+          },
+          "message": "ok"
+        }
+      }
+    },
+    {
+      "name": "停用区域 3 空闲货位",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/admin/storage_slots/3/07",
+        "body": {
+          "is_enabled": false
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "area_id": 3,
+            "is_enabled": false,
+            "slot_no": "07"
+          },
+          "message": "货位状态已更新"
+        }
+      }
+    },
+    {
+      "name": "向已停用货位入库",
+      "client": "工作人员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/parcels",
+        "body": {
+          "company_id": 1,
+          "tracking_no": "C-SLOT-1216163701",
+          "customer_id": 1,
+          "area_id": 3,
+          "slot_no": "07"
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "code": 409,
+          "data": null,
+          "message": "货位已停用，无法入库"
+        }
+      }
+    },
+    {
+      "name": "核对停用货位未产生包裹",
+      "sql": "SELECT COUNT(*) AS n FROM parcel WHERE tracking_no = %s",
+      "params": [
+        "C-SLOT-1216163701"
+      ],
+      "result": [
+        {
+          "n": 0
+        }
+      ]
+    },
+    {
+      "name": "重新启用该货位",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/admin/storage_slots/3/07",
+        "body": {
+          "is_enabled": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "area_id": 3,
+            "is_enabled": true,
+            "slot_no": "07"
+          },
+          "message": "货位状态已更新"
+        }
+      }
+    },
+    {
+      "name": "尝试停用有待取包裹的货位",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/admin/storage_slots/3/06",
+        "body": {
+          "is_enabled": false
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "code": 409,
+          "data": null,
+          "message": "货位当前有待取包裹，不能停用"
+        }
+      }
+    },
+    {
+      "name": "停用学生账号",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/accounts/45/status",
+        "body": {
+          "is_active": false
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "account_id": 45,
+            "is_active": false
+          },
+          "message": "账号状态已更新"
+        }
+      }
+    },
+    {
+      "name": "核对账号 is_active=false",
+      "sql": "SELECT is_active FROM account WHERE account_id = %s",
+      "params": [
+        45
+      ],
+      "result": [
+        {
+          "is_active": false
+        }
+      ]
+    },
+    {
+      "name": "停用后使用旧会话访问 /api/auth/me",
+      "client": "新学生账号",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/auth/me",
+        "body": null
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "code": 401,
+          "data": null,
+          "message": "登录状态已失效，请重新登录"
+        }
+      }
+    },
+    {
+      "name": "重新启用学生账号",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/accounts/45/status",
+        "body": {
+          "is_active": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "account_id": 45,
+            "is_active": true
+          },
+          "message": "账号状态已更新"
+        }
+      }
+    },
+    {
+      "name": "尝试停用当前登录的管理员账号",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/accounts/44/status",
+        "body": {
+          "is_active": false
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "code": 422,
+          "data": null,
+          "message": "不能停用当前登录的账号"
+        }
+      }
+    },
+    {
+      "name": "核对管理员账号仍启用",
+      "sql": "SELECT is_active FROM account WHERE account_id = %s",
+      "params": [
+        44
+      ],
+      "result": [
+        {
+          "is_active": true
+        }
+      ]
+    },
+    {
+      "name": "删除被包裹引用的快递公司 1",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/admin/courier_companies/1",
+        "body": null
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "code": 409,
+          "data": null,
+          "message": "该数据已被业务记录引用，无法删除"
+        }
+      }
+    },
+    {
+      "name": "核对被引用公司仍存在",
+      "sql": "SELECT COUNT(*) AS n FROM courier_company WHERE company_id = 1",
+      "params": [],
+      "result": [
+        {
+          "n": 1
+        }
+      ]
+    },
+    {
+      "name": "新增未引用快递公司",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "POST",
+        "path": "/api/admin/courier_companies",
+        "body": {
+          "company_name": "c_tmp_1216163701",
+          "contact_phone": "010-00000000"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "company_id": 5,
+            "company_name": "c_tmp_1216163701",
+            "contact_phone": "010-00000000"
+          },
+          "message": "快递公司已创建"
+        }
+      }
+    },
+    {
+      "name": "修改新建快递公司",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/admin/courier_companies/5",
+        "body": {
+          "company_name": "c_tmp_1216163701_改",
+          "contact_phone": "010-00000001"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "company_id": 5,
+            "company_name": "c_tmp_1216163701_改",
+            "contact_phone": "010-00000001"
+          },
+          "message": "快递公司已更新"
+        }
+      }
+    },
+    {
+      "name": "删除未被引用的快递公司",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/admin/courier_companies/5",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "company_id": 5,
+            "deleted": true
+          },
+          "message": "快递公司已删除"
+        }
+      }
+    },
+    {
+      "name": "核对新建公司已删除",
+      "sql": "SELECT COUNT(*) AS n FROM courier_company WHERE company_id = %s",
+      "params": [
+        5
+      ],
+      "result": [
+        {
+          "n": 0
+        }
+      ]
+    },
+    {
+      "name": "管理员查询审计日志（前 5 条）",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/admin/audit_logs?limit=5",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "items": [
+              {
+                "action": "RETURN",
+                "actor_account_id": 41,
+                "actor_username": "test_employee_01",
+                "detail": "退回原因：收件人长期未取，按规定退回（应用测试虚构数据）",
+                "ip_address": "127.0.0.1",
+                "log_id": 102,
+                "occurred_at": "2026-12-16T08:37:03+00:00",
+                "prev_hash": "b9259ebedd10756d23c5807bd8b245bd1afa8dd7ceb5f345b245457e3c1d554e",
+                "result": "SUCCESS",
+                "row_hash": "af0898ff466af46a6ae22bb78d50a4712d7379b3f36800ad6bf38ffdc9752cf0",
+                "target_id": 21,
+                "target_type": "PARCEL"
+              },
+              {
+                "action": "PICKUP",
+                "actor_account_id": 41,
+                "actor_username": "test_employee_01",
+                "detail": null,
+                "ip_address": null,
+                "log_id": 100,
+                "occurred_at": "2026-12-16T08:37:03+00:00",
+                "prev_hash": "324383a26adafc15725738e2feb2930583d03397e3110bcbeba69aeaab867484",
+                "result": "SUCCESS",
+                "row_hash": "b9259ebedd10756d23c5807bd8b245bd1afa8dd7ceb5f345b245457e3c1d554e",
+                "target_id": 20,
+                "target_type": "PARCEL"
+              },
+              {
+                "action": "EXCEPTION_RESOLVE",
+                "actor_account_id": 41,
+                "actor_username": "test_employee_01",
+                "detail": "exception_id=13；已联系收件人确认，重新包装后继续派送（应用测试虚构数据）",
+                "ip_address": "127.0.0.1",
+                "log_id": 98,
+                "occurred_at": "2026-12-16T08:37:03+00:00",
+                "prev_hash": "7defc81b2c33ed250f124c400ef47d5d9a3096eebb4dbcfb6a0163b55dbf7a0a",
+                "result": "SUCCESS",
+                "row_hash": "324383a26adafc15725738e2feb2930583d03397e3110bcbeba69aeaab867484",
+                "target_id": 20,
+                "target_type": "PARCEL"
+              },
+              {
+                "action": "PICKUP",
+                "actor_account_id": 41,
+                "actor_username": "test_employee_01",
+                "detail": null,
+                "ip_address": null,
+                "log_id": 96,
+                "occurred_at": "2026-12-16T08:37:02+00:00",
+                "prev_hash": "2a4e3df9ef5923b7014ed14d2edd1b774fc06f436e117b4f42b20945135d1cde",
+                "result": "SUCCESS",
+                "row_hash": "7defc81b2c33ed250f124c400ef47d5d9a3096eebb4dbcfb6a0163b55dbf7a0a",
+                "target_id": 19,
+                "target_type": "PARCEL"
+              },
+              {
+                "action": "LOGIN",
+                "actor_account_id": 45,
+                "actor_username": "c_stu_1216163701",
+                "detail": "登录成功",
+                "ip_address": "127.0.0.1",
+                "log_id": 94,
+                "occurred_at": "2026-12-16T08:37:02+00:00",
+                "prev_hash": "e4be17b4503a949e9a0d49186ef29febd3c11a2e42ab370507ed146c532ee68e",
+                "result": "SUCCESS",
+                "row_hash": "2a4e3df9ef5923b7014ed14d2edd1b774fc06f436e117b4f42b20945135d1cde",
+                "target_id": 45,
+                "target_type": "ACCOUNT"
+              }
+            ],
+            "limit": 5,
+            "offset": 0,
+            "total": 51
+          },
+          "message": "ok"
+        }
+      }
+    },
+    {
+      "name": "管理员按动作过滤审计日志 action=LOGIN",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/admin/audit_logs?action=LOGIN&limit=10",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "items": [
+              {
+                "action": "LOGIN",
+                "actor_account_id": 45,
+                "actor_username": "c_stu_1216163701",
+                "detail": "登录成功",
+                "ip_address": "127.0.0.1",
+                "log_id": 94,
+                "occurred_at": "2026-12-16T08:37:02+00:00",
+                "prev_hash": "e4be17b4503a949e9a0d49186ef29febd3c11a2e42ab370507ed146c532ee68e",
+                "result": "SUCCESS",
+                "row_hash": "2a4e3df9ef5923b7014ed14d2edd1b774fc06f436e117b4f42b20945135d1cde",
+                "target_id": 45,
+                "target_type": "ACCOUNT"
+              },
+              {
+                "action": "LOGIN",
+                "actor_account_id": 1,
+                "actor_username": "test_customer_01",
+                "detail": "登录成功",
+                "ip_address": "127.0.0.1",
+                "log_id": 90,
+                "occurred_at": "2026-12-16T08:37:01+00:00",
+                "prev_hash": "d96d30b84d31159dc08c67c684de12c1d0f463fa3899cb1cb3781c08085d7dcc",
+                "result": "SUCCESS",
+                "row_hash": "bd824f8dca43cc76c22270414e0e2b9dddf76a8bb6c28ab55d8df7042485088b",
+                "target_id": 1,
+                "target_type": "ACCOUNT"
+              },
+              {
+                "action": "LOGIN",
+                "actor_account_id": 1,
+                "actor_username": "test_customer_01",
+                "detail": "登录成功",
+                "ip_address": "127.0.0.1",
+                "log_id": 86,
+                "occurred_at": "2026-12-16T08:37:01+00:00",
+                "prev_hash": "b4fbeea662f491995f4bb18c569488fbf29e8209b572f672fab61204cb8b988f",
+                "result": "SUCCESS",
+                "row_hash": "8cead7b0eae947c693585a9bba1171f5e2d334f4e465d3e23bb0e116f2297981",
+                "target_id": 1,
+                "target_type": "ACCOUNT"
+              },
+              {
+                "action": "LOGIN",
+                "actor_account_id": 41,
+                "actor_username": "test_employee_01",
+                "detail": "登录成功",
+                "ip_address": "127.0.0.1",
+                "log_id": 84,
+                "occurred_at": "2026-12-16T08:37:01+00:00",
+                "prev_hash": "3e9ecf4ee15049dd55c288b8766c9df1ae4de6f18c2c67db51e1735c3e07d0fc",
+                "result": "SUCCESS",
+                "row_hash": "b4fbeea662f491995f4bb18c569488fbf29e8209b572f672fab61204cb8b988f",
+                "target_id": 41,
+                "target_type": "ACCOUNT"
+              },
+              {
+                "action": "LOGIN",
+                "actor_account_id": 44,
+                "actor_username": "test_employee_04",
+                "detail": "登录成功",
+                "ip_address": "127.0.0.1",
+                "log_id": 82,
+                "occurred_at": "2026-12-16T08:37:01+00:00",
+                "prev_hash": "256f333752b067c38f435d34f8063f2c21e982b9f593b1743a51c929b239bf6d",
+                "result": "SUCCESS",
+                "row_hash": "3e9ecf4ee15049dd55c288b8766c9df1ae4de6f18c2c67db51e1735c3e07d0fc",
+                "target_id": 44,
+                "target_type": "ACCOUNT"
+              },
+              {
+                "action": "LOGIN",
+                "actor_account_id": 16,
+                "actor_username": "test_customer_16",
+                "detail": "虚构安全事件，不代表实际攻击测试",
+                "ip_address": "127.0.0.1",
+                "log_id": 68,
+                "occurred_at": "2026-12-15T16:37:00+00:00",
+                "prev_hash": "d9c338e092ab88a50bf3c4601334e753798fd15644063903a96ee5766090723c",
+                "result": "SUCCESS",
+                "row_hash": "31dc995acb050ef8a609d311ea2b1b37b7def62ff0ebea0db358f0ca05708388",
+                "target_id": 16,
+                "target_type": "ACCOUNT"
+              },
+              {
+                "action": "LOGIN",
+                "actor_account_id": 15,
+                "actor_username": "test_customer_15",
+                "detail": "虚构安全事件，不代表实际攻击测试",
+                "ip_address": "127.0.0.1",
+                "log_id": 66,
+                "occurred_at": "2026-12-15T17:37:00+00:00",
+                "prev_hash": "c6481211b829790c8c22f24550044d7c50bca1dc546aa89e41033d91c290721d",
+                "result": "SUCCESS",
+                "row_hash": "d9c338e092ab88a50bf3c4601334e753798fd15644063903a96ee5766090723c",
+                "target_id": 15,
+                "target_type": "ACCOUNT"
+              },
+              {
+                "action": "LOGIN",
+                "actor_account_id": 14,
+                "actor_username": "test_customer_14",
+                "detail": "虚构安全事件，不代表实际攻击测试",
+                "ip_address": "127.0.0.1",
+                "log_id": 64,
+                "occurred_at": "2026-12-15T18:37:00+00:00",
+                "prev_hash": "fcfc242bb85d1e49f163830f2904efbf73d0e2e935b6f9e3b9aa00acbf3810f6",
+                "result": "SUCCESS",
+                "row_hash": "c6481211b829790c8c22f24550044d7c50bca1dc546aa89e41033d91c290721d",
+                "target_id": 14,
+                "target_type": "ACCOUNT"
+              },
+              {
+                "action": "LOGIN",
+                "actor_account_id": 13,
+                "actor_username": "test_customer_13",
+                "detail": "虚构安全事件，不代表实际攻击测试",
+                "ip_address": "127.0.0.1",
+                "log_id": 62,
+                "occurred_at": "2026-12-15T19:37:00+00:00",
+                "prev_hash": "3d422b31f133bb2e1307307aa4f1fff68355f1ed81a317bcc235b00279b9e3a4",
+                "result": "SUCCESS",
+                "row_hash": "fcfc242bb85d1e49f163830f2904efbf73d0e2e935b6f9e3b9aa00acbf3810f6",
+                "target_id": 13,
+                "target_type": "ACCOUNT"
+              },
+              {
+                "action": "LOGIN",
+                "actor_account_id": 12,
+                "actor_username": "test_customer_12",
+                "detail": "虚构安全事件，不代表实际攻击测试",
+                "ip_address": "127.0.0.1",
+                "log_id": 60,
+                "occurred_at": "2026-12-15T20:37:00+00:00",
+                "prev_hash": "3d442c17a43c7ec4ce3754a79fb53d2334918115b55ec84ce10c3435c8cadeff",
+                "result": "SUCCESS",
+                "row_hash": "3d422b31f133bb2e1307307aa4f1fff68355f1ed81a317bcc235b00279b9e3a4",
+                "target_id": 12,
+                "target_type": "ACCOUNT"
+              }
+            ],
+            "limit": 10,
+            "offset": 0,
+            "total": 21
+          },
+          "message": "ok"
+        }
+      }
+    },
+    {
+      "name": "管理员校验审计哈希链",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:03+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/admin/audit_logs/verify",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "bad_log_id": null,
+            "last_log_id": 102,
+            "last_row_hash": "af0898ff466af46a6ae22bb78d50a4712d7379b3f36800ad6bf38ffdc9752cf0",
+            "problem": null,
+            "total_logs": 51,
+            "valid": true
+          },
+          "message": "ok"
+        }
+      }
+    },
+    {
+      "name": "核对审计日志总条数",
+      "sql": "SELECT COUNT(*) AS n FROM security_audit_log",
+      "params": [],
+      "result": [
+        {
+          "n": 51
+        }
+      ]
+    },
+    {
+      "name": "管理员查询登录尝试 username=test_customer_01",
+      "client": "管理员",
+      "at": "2026-12-16T16:37:04+08:00",
+      "request": {
+        "method": "GET",
+        "path": "/api/admin/login_attempts?username=test_customer_01&limit=10",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "code": 0,
+          "data": {
+            "items": [
+              {
+                "account_id": 1,
+                "account_username": "test_customer_01",
+                "attempt_id": 24,
+                "attempted_at": "2026-12-16T08:37:01+00:00",
+                "ip_address": "127.0.0.1",
+                "reason": null,
+                "result": "SUCCESS",
+                "username_attempted": "test_customer_01"
+              },
+              {
+                "account_id": 1,
+                "account_username": "test_customer_01",
+                "attempt_id": 23,
+                "attempted_at": "2026-12-16T08:37:01+00:00",
+                "ip_address": "127.0.0.1",
+                "reason": null,
+                "result": "SUCCESS",
+                "username_attempted": "test_customer_01"
+              },
+              {
+                "account_id": 1,
+                "account_username": "test_customer_01",
+                "attempt_id": 1,
+                "attempted_at": "2026-12-16T07:37:00+00:00",
+                "ip_address": "127.0.0.1",
+                "reason": "虚构登录样例",
+                "result": "FAIL_PASSWORD",
+                "username_attempted": "test_customer_01"
+              }
+            ],
+            "limit": 10,
+            "offset": 0,
+            "total": 3
+          },
+          "message": "ok"
+        }
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "name": "停用空闲货位成功",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "停用货位入库被拒绝 409",
+      "expected": 409,
+      "actual": 409,
+      "passed": true
+    },
+    {
+      "name": "停用货位入库提示",
+      "expected": "货位已停用，无法入库",
+      "actual": "货位已停用，无法入库",
+      "passed": true
+    },
+    {
+      "name": "停用货位未产生包裹",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "name": "重新启用货位成功",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "停用待取占用货位被拒绝 409",
+      "expected": 409,
+      "actual": 409,
+      "passed": true
+    },
+    {
+      "name": "占用货位不可停用提示",
+      "expected": "货位当前有待取包裹，不能停用",
+      "actual": "货位当前有待取包裹，不能停用",
+      "passed": true
+    },
+    {
+      "name": "停用账号成功",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "数据库账号已停用",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    },
+    {
+      "name": "停用账号的旧会话立即失效 401",
+      "expected": 401,
+      "actual": 401,
+      "passed": true
+    },
+    {
+      "name": "重新启用账号成功",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "不能停用当前登录账号 422",
+      "expected": 422,
+      "actual": 422,
+      "passed": true
+    },
+    {
+      "name": "不能停用当前账号提示",
+      "expected": "不能停用当前登录的账号",
+      "actual": "不能停用当前登录的账号",
+      "passed": true
+    },
+    {
+      "name": "管理员账号仍为启用",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "被引用快递公司删除被拒绝 409",
+      "expected": 409,
+      "actual": 409,
+      "passed": true
+    },
+    {
+      "name": "被引用数据不可删除提示",
+      "expected": "该数据已被业务记录引用，无法删除",
+      "actual": "该数据已被业务记录引用，无法删除",
+      "passed": true
+    },
+    {
+      "name": "公司 1 仍存在",
+      "expected": 1,
+      "actual": 1,
+      "passed": true
+    },
+    {
+      "name": "新增快递公司成功",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "修改快递公司成功",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "删除未引用快递公司成功",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "新建公司已从数据库删除",
+      "expected": 0,
+      "actual": 0,
+      "passed": true
+    },
+    {
+      "name": "管理员审计日志分页查询成功",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "按动作过滤审计日志生效",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "审计哈希链校验有效",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "name": "登录尝试查询成功且按用户名过滤",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    }
+  ]
+}
