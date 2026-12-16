@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工作人员工作台 · 校园快递站包裹管理系统</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">驿</span>校园快递站 · 工作台</div>
+    <div class="userbox">
+      <span id="user-name"></span>
+      <span class="role-pill" id="user-role"></span>
+      <button class="btn btn-light btn-sm" id="logout-btn" type="button">退出登录</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" id="sidebar">
+      <button class="nav-btn active" type="button" data-section="sec-dashboard">工作台</button>
+      <button class="nav-btn" type="button" data-section="sec-inbound">包裹入库</button>
+      <button class="nav-btn" type="button" data-section="sec-parcels">包裹管理</button>
+      <button class="nav-btn" type="button" data-section="sec-pickup">核验取件</button>
+      <button class="nav-btn" type="button" data-section="sec-exceptions">异常管理</button>
+      <button class="nav-btn" type="button" data-section="sec-returns">退回登记</button>
+      <button class="nav-btn" type="button" data-section="sec-stats">统计分析</button>
+      <div class="nav-group admin-only">管理员</div>
+      <button class="nav-btn admin-only" type="button" data-section="sec-basedata">基础数据维护</button>
+      <button class="nav-btn admin-only" type="button" data-section="sec-audit">审计查询</button>
+    </nav>
+
+    <main class="main">
+      <div class="msg" id="global-msg" role="alert"></div>
+
+      <!-- 工作台 -->
+      <section class="section" id="sec-dashboard">
+        <div class="stat-grid">
+          <div class="stat-card accent-warning">
+            <div class="stat-value" id="ov-waiting">0</div>
+            <div class="stat-label">待取件包裹</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="ov-today">0</div>
+            <div class="stat-label">今日入库</div>
+          </div>
+          <div class="stat-card accent-danger">
+            <div class="stat-value" id="ov-overdue">0</div>
+            <div class="stat-label">滞留超过 3 天</div>
+          </div>
+          <div class="stat-card accent-danger">
+            <div class="stat-value" id="ov-open-exc">0</div>
+            <div class="stat-label">未解决异常</div>
+          </div>
+          <div class="stat-card accent-success">
+            <div class="stat-value" id="ov-picked">0</div>
+            <div class="stat-label">已取件</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="ov-returned">0</div>
+            <div class="stat-label">已退回</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="ov-occupancy">0%</div>
+            <div class="stat-label">启用货位占用率</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="ov-total">0</div>
+            <div class="stat-label">包裹总数</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2>待处理异常</h2>
+            <button class="btn btn-ghost btn-sm" id="dash-refresh" type="button">刷新</button>
+          </div>
+          <div id="dash-exceptions"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>滞留包裹（超过 3 天未取）</h2></div>
+          <div id="dash-overdue"></div>
+        </div>
+      </section>
+
+      <!-- 包裹入库 -->
+      <section class="section hidden" id="sec-inbound">
+        <div class="card">
+          <div class="card-head"><h2>包裹入库并分配货位</h2></div>
+          <form id="inbound-form" novalidate>
+            <div class="form-row">
+              <div class="field">
+                <label for="in-company">快递公司</label>
+                <select class="select" id="in-company" required></select>
+              </div>
+              <div class="field">
+                <label for="in-tracking">运单号</label>
+                <input class="input" id="in-tracking" type="text" maxlength="64" placeholder="例如 SF1234567890" required>
+              </div>
+              <div class="field">
+                <label for="in-customer">收件人</label>
+                <select class="select" id="in-customer" required></select>
+              </div>
+            </div>
+            <div class="form-row mt-12">
+              <div class="field">
+                <label for="in-area">货位区域</label>
+                <select class="select" id="in-area" required></select>
+              </div>
+              <div class="field">
+                <label for="in-slot">货位（仅启用且空闲可选）</label>
+                <select class="select" id="in-slot" required></select>
+              </div>
+              <div class="field narrow">
+                <button class="btn btn-primary" id="inbound-submit" type="submit">确认入库</button>
+              </div>
+            </div>
+          </form>
+          <div class="msg" id="inbound-msg" role="alert"></div>
+          <div id="inbound-result"></div>
+        </div>
+      </section>
+
+      <!-- 包裹管理 -->
+      <section class="section hidden" id="sec-parcels">
+        <div class="card">
+          <div class="card-head"><h2>多条件检索</h2></div>
+          <form id="search-form" novalidate>
+            <div class="form-row">
+              <div class="field">
+                <label for="s-company">快递公司</label>
+                <select class="select" id="s-company"><option value="">全部</option></select>
+              </div>
+              <div class="field">
+                <label for="s-tracking">运单号（片段）</label>
+                <input class="input" id="s-tracking" type="text" maxlength="64" placeholder="支持片段匹配">
+              </div>
+              <div class="field">
+                <label for="s-customer">收件人（姓名或用户编号）</label>
+                <input class="input" id="s-customer" type="text" maxlength="64" placeholder="例如 测试用户01 或 1">
+              </div>
+              <div class="field narrow">
+                <label for="s-status">状态</label>
+                <select class="select" id="s-status">
+                  <option value="ALL">全部</option>
+                  <option value="WAITING">待取件</option>
+                  <option value="PICKED_UP">已取件</option>
+                  <option value="RETURNED">已退回</option>
+                </select>
+              </div>
+              <div class="field narrow">
+                <button class="btn btn-primary" type="submit">查询</button>
+              </div>
+              <div class="field narrow">
+                <button class="btn btn-ghost" id="search-reset" type="button">重置</button>
+              </div>
+            </div>
+          </form>
+          <div class="msg" id="search-msg" role="alert"></div>
+          <div id="parcel-table-wrap" class="mt-12"></div>
+        </div>
+        <div class="card hidden" id="parcel-detail-card">
+          <div class="card-head">
+            <h2 id="parcel-detail-title">包裹详情</h2>
+            <button class="btn btn-ghost btn-sm" id="parcel-detail-close" type="button">收起</button>
+          </div>
+          <div class="row-actions mb-12" id="parcel-detail-actions"></div>
+          <div class="msg" id="parcel-detail-msg" role="alert"></div>
+          <div id="parcel-detail-body"></div>
+        </div>
+      </section>
+
+      <!-- 核验取件 -->
+      <section class="section hidden" id="sec-pickup">
+        <div class="verify-panel">
+          <div class="card">
+            <div class="card-head">
+              <h2>待取包裹</h2>
+              <button class="btn btn-ghost btn-sm" id="pickup-refresh" type="button">刷新</button>
+            </div>
+            <div class="select-list" id="pickup-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>取件码核验</h2></div>
+            <div id="pickup-target" class="msg msg-info">请从左侧选择待取包裹</div>
+            <form id="pickup-form" novalidate class="mt-12">
+              <div class="field">
+                <label for="pickup-code-input">取件码（6 位数字，由收件人提供）</label>
+                <input class="input input-code" id="pickup-code-input" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="······">
+              </div>
+              <div class="mt-12">
+                <button class="btn btn-primary" id="pickup-submit" type="submit">核验并取件</button>
+              </div>
+            </form>
+            <div class="msg" id="pickup-msg" role="alert"></div>
+            <p class="muted small mt-12">
+              同一包裹连续输错 5 次取件码将锁定核验 10 分钟；取件失败计数与登录失败计数相互独立。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 异常管理 -->
+      <section class="section hidden" id="sec-exceptions">
+        <div class="card">
+          <div class="card-head">
+            <h2>异常记录</h2>
+            <div class="row-actions">
+              <select class="select w-auto" id="exc-filter">
+                <option value="OPEN">未解决</option>
+                <option value="RESOLVED">已解决</option>
+                <option value="ALL">全部</option>
+              </select>
+              <button class="btn btn-ghost btn-sm" id="exc-refresh" type="button">刷新</button>
+            </div>
+          </div>
+          <div class="msg" id="exc-msg" role="alert"></div>
+          <div id="exc-table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- 退回登记 -->
+      <section class="section hidden" id="sec-returns">
+        <div class="card">
+          <div class="card-head">
+            <h2>待取包裹退回登记</h2>
+            <button class="btn btn-ghost btn-sm" id="return-refresh" type="button">刷新</button>
+          </div>
+          <div class="msg" id="return-msg" role="alert"></div>
+          <div id="return-table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- 统计分析 -->
+      <section class="section hidden" id="sec-stats">
+        <div class="card">
+          <div class="card-head">
+            <h2>统计概览</h2>
+            <button class="btn btn-ghost btn-sm" id="stats-refresh" type="button">刷新</button>
+          </div>
+          <div id="stats-overview"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>各快递公司统计（company_parcel_statistics_view）</h2></div>
+          <div id="stat-companies"></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><h2>月度入库/取件趋势（Q9）</h2></div>
+            <div id="stat-monthly"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>区域货位占用率（Q11）</h2></div>
+            <div id="stat-occupancy"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>滞留包裹（overdue_parcels_view）</h2></div>
+          <div id="stat-overdue"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>安全事件统计（security_event_statistics_view + Q13 近 7 天）</h2></div>
+          <div id="stat-security"></div>
+        </div>
+      </section>
+
+      <!-- 基础数据维护（ADMIN） -->
+      <section class="section hidden" id="sec-basedata">
+        <div class="card">
+          <div class="card-head"><h2>基础数据维护</h2></div>
+          <div class="sub-tabs" id="bd-subtabs">
+            <button class="tab active" type="button" data-subtab="bd-companies">快递公司</button>
+            <button class="tab" type="button" data-subtab="bd-areas">区域与货位</button>
+            <button class="tab" type="button" data-subtab="bd-customers">校园用户</button>
+            <button class="tab" type="button" data-subtab="bd-employees">员工</button>
+          </div>
+
+          <div class="sub-panel" id="bd-companies">
+            <form id="bd-company-form" class="inline-form" novalidate>
+              <div class="field">
+                <label for="bd-company-name">公司名称</label>
+                <input class="input" id="bd-company-name" type="text" maxlength="64" required>
+              </div>
+              <div class="field">
+                <label for="bd-company-phone">联系电话（可选）</label>
+                <input class="input" id="bd-company-phone" type="text" maxlength="20">
+              </div>
+              <button class="btn btn-primary" type="submit">新增公司</button>
+            </form>
+            <div class="msg" id="bd-company-msg" role="alert"></div>
+            <div id="bd-company-table" class="mt-12"></div>
+          </div>
+
+          <div class="sub-panel hidden" id="bd-areas">
+            <div class="grid-2">
+              <div>
+                <h3>新增区域</h3>
+                <form id="bd-area-form" class="inline-form" novalidate>
+                  <div class="field">
+                    <label for="bd-area-name">区域名称</label>
+                    <input class="input" id="bd-area-name" type="text" maxlength="32" required>
+                  </div>
+                  <div class="field">
+                    <label for="bd-area-loc">位置说明（可选）</label>
+                    <input class="input" id="bd-area-loc" type="text" maxlength="128">
+                  </div>
+                  <button class="btn btn-primary" type="submit">新增区域</button>
+                </form>
+                <div class="msg" id="bd-area-msg" role="alert"></div>
+                <div id="bd-area-table" class="mt-12"></div>
+              </div>
+              <div>
+                <h3>新增货位</h3>
+                <form id="bd-slot-form" class="inline-form" novalidate>
+                  <div class="field">
+                    <label for="bd-slot-area">所属区域</label>
+                    <select class="select" id="bd-slot-area" required></select>
+                  </div>
+                  <div class="field">
+                    <label for="bd-slot-no">货位编号</label>
+                    <input class="input" id="bd-slot-no" type="text" maxlength="16" placeholder="字母数字 _ -" required>
+                  </div>
+                  <button class="btn btn-primary" type="submit">新增货位</button>
+                </form>
+                <div class="msg" id="bd-slot-msg" role="alert"></div>
+                <div id="bd-slot-table" class="mt-12"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sub-panel hidden" id="bd-customers">
+            <h3>新增校园用户（账号、用户与学号/工号子类同事务写入）</h3>
+            <form id="bd-customer-form" novalidate>
+              <div class="form-row">
+                <div class="field">
+                  <label for="bd-c-username">用户名</label>
+                  <input class="input" id="bd-c-username" type="text" maxlength="64" placeholder="3-64 位字母数字 _ . -" required>
+                </div>
+                <div class="field">
+                  <label for="bd-c-password">初始口令</label>
+                  <input class="input" id="bd-c-password" type="password" maxlength="128" placeholder="至少 8 位" required>
+                </div>
+                <div class="field">
+                  <label for="bd-c-name">姓名</label>
+                  <input class="input" id="bd-c-name" type="text" maxlength="64" required>
+                </div>
+                <div class="field">
+                  <label for="bd-c-phone">手机号</label>
+                  <input class="input" id="bd-c-phone" type="text" maxlength="11" placeholder="11 位手机号" required>
+                </div>
+                <div class="field narrow">
+                  <label for="bd-c-type">用户类型</label>
+                  <select class="select" id="bd-c-type">
+                    <option value="STUDENT">学生</option>
+                    <option value="STAFF_MEMBER">教职工</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row mt-10" id="bd-student-fields">
+                <div class="field">
+                  <label for="bd-c-student-no">学号</label>
+                  <input class="input" id="bd-c-student-no" type="text" maxlength="32">
+                </div>
+                <div class="field">
+                  <label for="bd-c-major">专业（可选）</label>
+                  <input class="input" id="bd-c-major" type="text" maxlength="64">
+                </div>
+              </div>
+              <div class="form-row hidden mt-10" id="bd-staff-fields">
+                <div class="field">
+                  <label for="bd-c-staff-no">教职工工号</label>
+                  <input class="input" id="bd-c-staff-no" type="text" maxlength="32">
+                </div>
+                <div class="field">
+                  <label for="bd-c-department">部门（可选）</label>
+                  <input class="input" id="bd-c-department" type="text" maxlength="64">
+                </div>
+              </div>
+              <div class="mt-12">
+                <button class="btn btn-primary" type="submit">创建用户</button>
+              </div>
+            </form>
+            <div class="msg" id="bd-customer-msg" role="alert"></div>
+            <div class="inline-form mt-14">
+              <div class="field">
+                <label for="bd-customer-search">查询用户（姓名/用户名/学号/工号）</label>
+                <input class="input" id="bd-customer-search" type="text" maxlength="64">
+              </div>
+              <button class="btn btn-ghost" id="bd-customer-search-btn" type="button">查询</button>
+            </div>
+            <div id="bd-customer-table" class="mt-12"></div>
+          </div>
+
+          <div class="sub-panel hidden" id="bd-employees">
+            <h3>新增员工（账号角色 STAFF/ADMIN 与员工记录同事务写入）</h3>
+            <form id="bd-employee-form" novalidate>
+              <div class="form-row">
+                <div class="field">
+                  <label for="bd-e-username">用户名</label>
+                  <input class="input" id="bd-e-username" type="text" maxlength="64" required>
+                </div>
+                <div class="field">
+                  <label for="bd-e-password">初始口令</label>
+                  <input class="input" id="bd-e-password" type="password" maxlength="128" placeholder="至少 8 位" required>
+                </div>
+                <div class="field narrow">
+                  <label for="bd-e-role">角色</label>
+                  <select class="select" id="bd-e-role">
+                    <option value="STAFF">工作人员</option>
+                    <option value="ADMIN">管理员</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="bd-e-no">员工工号</label>
+                  <input class="input" id="bd-e-no" type="text" maxlength="32" required>
+                </div>
+                <div class="field">
+                  <label for="bd-e-name">姓名</label>
+                  <input class="input" id="bd-e-name" type="text" maxlength="64" required>
+                </div>
+                <div class="field">
+                  <label for="bd-e-phone">手机号（可选）</label>
+                  <input class="input" id="bd-e-phone" type="text" maxlength="11">
+                </div>
+              </div>
+              <div class="mt-12">
+                <button class="btn btn-primary" type="submit">创建员工</button>
+              </div>
+            </form>
+            <div class="msg" id="bd-employee-msg" role="alert"></div>
+            <div id="bd-employee-table" class="mt-12"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 审计查询（ADMIN） -->
+      <section class="section hidden" id="sec-audit">
+        <div class="card">
+          <div class="card-head"><h2>审计查询</h2></div>
+          <div class="sub-tabs" id="audit-subtabs">
+            <button class="tab active" type="button" data-subtab="audit-logs-panel">审计日志</button>
+            <button class="tab" type="button" data-subtab="audit-attempts-panel">登录尝试</button>
+          </div>
+
+          <div class="sub-panel" id="audit-logs-panel">
+            <form id="audit-filter" class="inline-form" novalidate>
+              <div class="field narrow">
+                <label for="au-action">动作</label>
+                <select class="select" id="au-action">
+                  <option value="ALL">全部</option>
+                  <option value="LOGIN">LOGIN</option>
+                  <option value="LOGOUT">LOGOUT</option>
+                  <option value="PICKUP_VERIFY_FAIL">PICKUP_VERIFY_FAIL</option>
+                  <option value="PERMISSION_DENIED">PERMISSION_DENIED</option>
+                  <option value="PICKUP">PICKUP</option>
+                  <option value="RETURN">RETURN</option>
+                  <option value="EXCEPTION_RESOLVE">EXCEPTION_RESOLVE</option>
+                </select>
+              </div>
+              <div class="field narrow">
+                <label for="au-result">结果</label>
+                <select class="select" id="au-result">
+                  <option value="ALL">全部</option>
+                  <option value="SUCCESS">SUCCESS</option>
+                  <option value="DENIED">DENIED</option>
+                  <option value="FAILED">FAILED</option>
+                </select>
+              </div>
+              <div class="field narrow">
+                <label for="au-target">目标类型</label>
+                <select class="select" id="au-target">
+                  <option value="ALL">全部</option>
+                  <option value="PARCEL">PARCEL</option>
+                  <option value="ACCOUNT">ACCOUNT</option>
+                  <option value="SLOT">SLOT</option>
+                  <option value="COMPANY">COMPANY</option>
+                  <option value="VIEW">VIEW</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="au-actor">操作者（用户名或账号编号）</label>
+                <input class="input" id="au-actor" type="text" maxlength="64">
+              </div>
+              <button class="btn btn-primary" type="submit">查询</button>
+              <button class="btn btn-ghost" id="audit-verify-btn" type="button">校验哈希链</button>
+            </form>
+            <div class="msg" id="audit-msg" role="alert"></div>
+            <div class="msg" id="audit-verify-result" role="status"></div>
+            <div id="audit-table-wrap" class="mt-12"></div>
+            <div class="row-actions mt-10 items-center">
+              <button class="btn btn-ghost btn-sm" id="audit-prev" type="button">上一页</button>
+              <span class="muted small" id="audit-page-info"></span>
+              <button class="btn btn-ghost btn-sm" id="audit-next" type="button">下一页</button>
+            </div>
+          </div>
+
+          <div class="sub-panel hidden" id="audit-attempts-panel">
+            <form id="attempt-filter" class="inline-form" novalidate>
+              <div class="field">
+                <label for="att-username">用户名（片段）</label>
+                <input class="input" id="att-username" type="text" maxlength="64">
+              </div>
+              <div class="field narrow">
+                <label for="att-result">结果</label>
+                <select class="select" id="att-result">
+                  <option value="ALL">全部</option>
+                  <option value="SUCCESS">SUCCESS</option>
+                  <option value="FAIL_PASSWORD">FAIL_PASSWORD</option>
+                  <option value="FAIL_LOCKED">FAIL_LOCKED</option>
+                </select>
+              </div>
+              <button class="btn btn-primary" type="submit">查询</button>
+            </form>
+            <div class="msg" id="attempt-msg" role="alert"></div>
+            <div id="attempt-table-wrap" class="mt-12"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modal-root"></div>
+  <script src="/static/js/config.js"></script>
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/staff.js"></script>
+</body>
+</html>
