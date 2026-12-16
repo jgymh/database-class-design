@@ -1,5 +1,7 @@
 # B 测试记录与证据对照
 
+> **来源声明**：本文件记录 PostgreSQL 17.12 阶段的历史实测（2026-12-15 及之前），保留原始编号、SQLSTATE 与错误码以便追溯。数据库选型已按 `docs/contract.md` v2.0 统一为 MySQL 8.0.40，本文件内容**不作为 MySQL 版验收依据**；MySQL 8 重新实测的 88 项记录见 `assets/mysql_evidence/`。
+
 对照A的[09测试模板](09_测试记录模板.md)全部39行，提供B侧输入、预期、实际、证据和范围。A据此统稿，C补充应用证据。86条自动检查不等于39个完整系统用例全部通过。
 
 自动执行人为B automation，日期2026-12-15，86项全部通过。数据库为campus_parcel_b_verify_20261215_212331_098249。完整记录：[test_records.json](../assets/b_evidence/test_records.json)、[环境与源码摘要](../assets/b_evidence/environment.json)。

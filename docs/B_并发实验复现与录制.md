@@ -1,5 +1,7 @@
 # B 并发实验复现与录制
 
+> **来源声明**：本文件记录 PostgreSQL 17.12 阶段的历史实测（2026-12-15 及之前），保留原始编号、SQLSTATE 与错误码以便追溯。数据库选型已按 `docs/contract.md` v2.0 统一为 MySQL 8.0.40，本文件内容**不作为 MySQL 版验收依据**；MySQL 8 重新实测的 88 项记录见 `assets/mysql_evidence/`。
+
 三个双会话实验已由 `scripts/validate_b.py` 实际执行，原始会话 PID、阻塞关系、SQLSTATE 和最终结果见 `assets/b_evidence/test_records.json`。本文件提供在 DBeaver 中补录画面的操作顺序，不把已有结果整理图当作现场录屏。
 
 ## 准备连接

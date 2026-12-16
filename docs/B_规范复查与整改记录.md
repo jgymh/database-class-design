@@ -1,5 +1,7 @@
 # B 今日工作规范复查与整改记录
 
+> **来源声明**：本文件记录 PostgreSQL 17.12 阶段的历史实测（2026-12-15 及之前），保留原始编号、SQLSTATE 与错误码以便追溯。数据库选型已按 `docs/contract.md` v2.0 统一为 MySQL 8.0.40，本文件内容**不作为 MySQL 版验收依据**；MySQL 8 重新实测的 88 项记录见 `assets/mysql_evidence/`。
+
 日期：2026-11-28。范围：本地 `feature/b-sql` 上今日完成的数据库工作。核查依据为课程原始要求、组员版分工、A 的需求与数据字典、冻结 v1.0 契约及 CONTRIBUTING；按校园快递站业务实现，不将课程图书馆示例原样照搬。
 
 本轮数据库自动验收 75 项均符合预期。该结果不表示应用系统已经验收、截图视频已经齐全或组员已 review。规范复查后按用户要求上传至团队仓库 `feature/b-sql`，已创建[草稿 PR #1](https://github.com/jgymh/database-class-design/pull/1)。冻结契约未修改，main 未合并。

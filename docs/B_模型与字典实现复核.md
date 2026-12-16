@@ -1,5 +1,7 @@
 # B 模型与字典实现复核
 
+> **来源声明**：本文件记录 PostgreSQL 17.12 阶段的历史实测（2026-12-15 及之前），保留原始编号、SQLSTATE 与错误码以便追溯。数据库选型已按 `docs/contract.md` v2.0 统一为 MySQL 8.0.40，本文件内容**不作为 MySQL 版验收依据**；MySQL 8 重新实测的 88 项记录见 `assets/mysql_evidence/`。
+
 依据A定稿的02_ER_EER_设计说明.md、03_关系模式与规范化分析.md、04_数据字典.md、冻结contract-v1.0，对照B的00_schema.sql、10_constraints.sql及实际PostgreSQL目录。完整校验时间、来源摘要和结果见assets/b_evidence/b_scope_review.json。
 
 ## 实际目录复核

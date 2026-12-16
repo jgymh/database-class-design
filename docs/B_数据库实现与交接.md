@@ -1,6 +1,6 @@
 # B 数据库实现与交接
 
-B 已依据冻结 v1.0 契约和 A 的数据字典实现 14 张表、初始化数据、Q1—Q13、业务与安全视图、索引、数据库事务及角色权限。数据库侧验证结果保存在 `assets/b_evidence/`；这些结果支持数据库层结论，应用接口和前端的端到端验收由 C 完成。
+B 已依据冻结 v2.0 契约（MySQL 8）和 A 的数据字典实现 14 张表、初始化数据、Q1—Q13、业务与安全视图、索引、数据库事务及角色权限。PG 阶段历史验证结果保存在 `assets/b_evidence/`，MySQL 8 重新实测的 88 项记录与导出结果见 `assets/mysql_evidence/`；这些结果支持数据库层结论，应用接口和前端的端到端验收由 C 完成。
 
 ## 文件与执行顺序
 
@@ -64,14 +64,14 @@ if (-not (Test-Path .env)) { Copy-Item scripts/b.env.example .env }
 
 `b_register_inbound(company_id, tracking_no, customer_id, area_id, slot_no, code_hash, code_enc, employee_id)` 锁定货位、检查启用和占用、插入包裹与入库事件。摘要、密文由可信后端准备；函数不接收明文取件码。
 
-`b_complete_pickup(parcel_id, employee_id)` 完成锁定包裹、状态和异常检查、插入取件记录、更新状态、写事件与成功审计。它只实现数据库事务部分，**不核验用户提交的取件码**。C 应在同一事务中先取得包裹行锁，再核验登录态、操作权限、失败锁定和 HMAC，成功后调用此函数，最后统一提交。不要把它直接暴露成无需核验的 HTTP 入口。
+`sp_complete_pickup(parcel_id, employee_id)` 完成锁定包裹、状态和异常检查、插入取件记录、更新状态、写事件与成功审计。它只实现数据库事务部分，**不核验用户提交的取件码**。C 应在同一事务中先取得包裹行锁，再核验登录态、操作权限、失败锁定和 HMAC，成功后 CALL 此存储过程，最后统一提交。不要把它直接暴露成无需核验的 HTTP 入口。
 
 ```text
 BEGIN
   由可信会话确定用户和工作人员身份
   SELECT 需要核验的包裹字段 FROM parcel WHERE parcel_id = 参数 FOR UPDATE
   C 在后端执行 HMAC 和恒定时间比较，检查失败锁定
-  成功：SELECT b_complete_pickup(包裹编号, 工作人员编号)
+  成功：CALL sp_complete_pickup(包裹编号, 工作人员编号)
   失败：写 PICKUP_VERIFY_FAIL，保存失败计数/锁定结果，不办理取件
 COMMIT
 ```
@@ -90,7 +90,7 @@ COMMIT
 | X-B 未提交修改与回滚 | T1 修改 21 未提交；T2 READ COMMITTED 普通查询；T1 回滚 | T2 读到 WAITING，回滚后仍为 WAITING，未出现脏读 |
 | X-C 死锁 | T1 先锁 22、T2 先锁 23，再各自申请另一行 | 一个会话收到 1213，另一个提交；完整回滚后按编号升序重试均成功 |
 
-另验证了正常取件的四项写入，以及故意让事件写入失败时，取件记录、状态、安全日志或新入库包裹均不残留。实验输入、预期、实际、会话 PID、SQLSTATE 与结论见 `test_records.json`。
+另验证了正常取件的四项写入，以及故意让事件写入失败时，取件记录、状态、安全日志或新入库包裹均不残留。实验输入、预期、实际、会话编号、errno 与结论见 `test_records.json`。
 
 ## 权限与安全边界
 
