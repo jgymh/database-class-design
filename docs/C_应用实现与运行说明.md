@@ -172,7 +172,7 @@ mysql -h 127.0.0.1 -P 3306 -u root -e "CREATE DATABASE IF NOT EXISTS campus_parc
 
 可选项：`--db-name <名>` 指定其他测试库，`--output-dir <目录>` 指定输出位置，`--keep-db` 为兼容保留参数（默认即保留）。
 
-最近一次结果：单元测试 21/21 通过；MySQL 8.0.40 上应用验收 20/20 通过（共 188 条断言，运行编号 `20261216-172011`，测试库 `campus_parcel_c_apptest`）。关键页面截图 18 张位于 `assets/c_evidence/screenshots/`，由真实浏览器（Headless Chrome）在界面代码未变更的前期联调阶段访问本应用页面采集；迁移 MySQL 8 后接口与数据库契约以本次 MySQL 自动用例为准。
+最近一次结果：单元测试 21/21 通过；MySQL 8.0.40 上应用验收 20/20 通过（共 188 条断言，运行编号 `20261216-172011`，测试库 `campus_parcel_c_apptest`）。关键页面截图 18 张位于 `assets/c_evidence/screenshots/`，为 2026-12-16 在 MySQL 8.0.40 环境（本机开发库 `campus_parcel`）由真实浏览器（Headless Chrome）访问当前应用页面采集的页面证据；接口与数据库契约仍以本次 MySQL 自动用例日志为准。
 
 ## 7. 已知限制与联调说明
 
