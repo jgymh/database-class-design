@@ -1,12 +1,12 @@
 {
-  "run_id": "20261216-172011",
-  "database": "campus_parcel_c_apptest",
+  "run_id": "20261218-123549",
+  "database": "parcel_apptest_b032121481a6",
   "case_id": "P-02",
   "title": "用户调用工作人员入库接口",
   "conclusion": "通过",
-  "started_at": "2026-12-16T17:20:17+08:00",
-  "finished_at": "2026-12-16T17:20:17+08:00",
-  "input": "用户 test_customer_01 携带有效会话与 CSRF 令牌 POST /api/parcels（合法入库参数，tracking_no=C-FORBID-1216172015）。",
+  "started_at": "2026-12-18T12:35:55+08:00",
+  "finished_at": "2026-12-18T12:35:55+08:00",
+  "input": "用户 test_customer_01 携带有效会话与 CSRF 令牌 POST /api/parcels（合法入库参数，tracking_no=C-FORBID-1218123553）。",
   "expected": "请求被 403 拒绝，写入 PERMISSION_DENIED 审计，包裹与事件均未创建。",
   "actual": "HTTP 403，message=无权执行该操作；入库被拒后无包裹残留：0；越权调用入库写入 PERMISSION_DENIED 审计：true",
   "checks_total": 4,
@@ -16,7 +16,7 @@
     {
       "name": "读取空闲货位选项",
       "client": "工作人员",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "GET",
         "path": "/api/reference/options",
@@ -924,13 +924,13 @@
     {
       "name": "客户调用入库接口 POST /api/parcels",
       "client": "客户甲",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "POST",
         "path": "/api/parcels",
         "body": {
           "company_id": 1,
-          "tracking_no": "C-FORBID-1216172015",
+          "tracking_no": "C-FORBID-1218123553",
           "customer_id": 1,
           "area_id": 3,
           "slot_no": "07"
@@ -949,7 +949,7 @@
       "name": "核对包裹未创建且货位未被占用",
       "sql": "SELECT COUNT(*) AS parcel_rows FROM parcel WHERE tracking_no = %s",
       "params": [
-        "C-FORBID-1216172015"
+        "C-FORBID-1218123553"
       ],
       "result": [
         {

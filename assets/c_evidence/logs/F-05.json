@@ -1,11 +1,11 @@
 {
-  "run_id": "20261216-172011",
-  "database": "campus_parcel_c_apptest",
+  "run_id": "20261218-123549",
+  "database": "parcel_apptest_b032121481a6",
   "case_id": "F-05",
   "title": "工作人员多条件检索",
   "conclusion": "通过",
-  "started_at": "2026-12-16T17:20:16+08:00",
-  "finished_at": "2026-12-16T17:20:16+08:00",
+  "started_at": "2026-12-18T12:35:54+08:00",
+  "finished_at": "2026-12-18T12:35:54+08:00",
   "input": "工作人员 GET /api/parcels 依次按 company_id=2、tracking_no（新入库运单及通配符 %）、customer=收件人姓名、company_id=1+customer+status=WAITING 组合过滤，与数据库独立查询对照。",
   "expected": "按公司/运单号/收件人/状态及组合条件过滤结果与数据库完全一致；LIKE 通配符被转义不会返回全部。",
   "actual": "按公司过滤结果数与数据库一致：53；按运单号精确过滤返回唯一包裹：[161]；通配符 % 被转义，不返回全部包裹：0；组合条件命中 5 条，与数据库一致",
@@ -16,7 +16,7 @@
     {
       "name": "按快递公司过滤",
       "client": "工作人员",
-      "at": "2026-12-16T17:20:16+08:00",
+      "at": "2026-12-18T12:35:54+08:00",
       "request": {
         "method": "GET",
         "path": "/api/parcels?company_id=2&limit=200",
@@ -32,7 +32,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-12-15T09:20:14+08:00",
+                "arrived_at": "2026-12-17T04:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 8,
@@ -49,7 +49,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-15T09:20:14+08:00",
+                "arrived_at": "2026-12-17T04:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 21,
@@ -66,7 +66,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-15T09:20:14+08:00",
+                "arrived_at": "2026-12-17T04:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 1,
@@ -83,7 +83,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-12-14T12:20:14+08:00",
+                "arrived_at": "2026-12-16T07:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 17,
@@ -100,7 +100,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-12-14T12:20:14+08:00",
+                "arrived_at": "2026-12-16T07:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 30,
@@ -117,7 +117,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-14T12:20:14+08:00",
+                "arrived_at": "2026-12-16T07:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 6,
@@ -134,7 +134,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-12-13T15:20:14+08:00",
+                "arrived_at": "2026-12-15T10:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 2,
@@ -151,7 +151,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-13T15:20:14+08:00",
+                "arrived_at": "2026-12-15T10:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 15,
@@ -168,7 +168,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-13T15:20:14+08:00",
+                "arrived_at": "2026-12-15T10:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 1,
@@ -185,7 +185,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-12-12T06:20:14+08:00",
+                "arrived_at": "2026-12-14T01:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 11,
@@ -202,7 +202,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-12-12T06:20:14+08:00",
+                "arrived_at": "2026-12-14T01:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 24,
@@ -219,7 +219,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-12T06:20:14+08:00",
+                "arrived_at": "2026-12-14T01:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 1,
@@ -236,7 +236,7 @@
               {
                 "area_id": 3,
                 "area_name": "C区",
-                "arrived_at": "2026-12-11T09:20:14+08:00",
+                "arrived_at": "2026-12-13T04:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 20,
@@ -253,7 +253,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-12-11T09:20:14+08:00",
+                "arrived_at": "2026-12-13T04:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 33,
@@ -270,7 +270,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-11T09:20:14+08:00",
+                "arrived_at": "2026-12-13T04:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 9,
@@ -287,7 +287,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-12-10T12:20:14+08:00",
+                "arrived_at": "2026-12-12T07:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 5,
@@ -304,7 +304,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-10T12:20:14+08:00",
+                "arrived_at": "2026-12-12T07:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 18,
@@ -321,7 +321,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-10T12:20:14+08:00",
+                "arrived_at": "2026-12-12T07:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 1,
@@ -338,7 +338,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-12-09T15:20:14+08:00",
+                "arrived_at": "2026-12-11T10:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 14,
@@ -355,7 +355,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-12-09T15:20:14+08:00",
+                "arrived_at": "2026-12-11T10:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 27,
@@ -372,7 +372,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-09T15:20:14+08:00",
+                "arrived_at": "2026-12-11T10:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 3,
@@ -389,7 +389,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-12-08T06:20:14+08:00",
+                "arrived_at": "2026-12-10T01:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 36,
@@ -406,7 +406,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-08T06:20:14+08:00",
+                "arrived_at": "2026-12-10T01:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 12,
@@ -423,7 +423,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-11-10T12:20:14+08:00",
+                "arrived_at": "2026-11-12T07:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 16,
@@ -432,7 +432,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0016",
                 "parcel_id": 101,
-                "picked_up_at": "2026-11-11T17:20:14+08:00",
+                "picked_up_at": "2026-11-13T12:35:52+08:00",
                 "slot_no": "04",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00101"
@@ -440,7 +440,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-11-09T09:20:14+08:00",
+                "arrived_at": "2026-11-11T04:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 30,
@@ -457,7 +457,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-11-07T09:20:14+08:00",
+                "arrived_at": "2026-11-09T04:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 19,
@@ -466,7 +466,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0019",
                 "parcel_id": 104,
-                "picked_up_at": "2026-11-08T11:20:14+08:00",
+                "picked_up_at": "2026-11-10T06:35:52+08:00",
                 "slot_no": "07",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00104"
@@ -474,7 +474,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-11-06T06:20:14+08:00",
+                "arrived_at": "2026-11-08T01:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 33,
@@ -491,7 +491,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-11-04T06:20:14+08:00",
+                "arrived_at": "2026-11-06T01:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 22,
@@ -500,7 +500,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0022",
                 "parcel_id": 107,
-                "picked_up_at": "2026-11-05T11:20:14+08:00",
+                "picked_up_at": "2026-11-07T06:35:52+08:00",
                 "slot_no": "10",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00107"
@@ -508,7 +508,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-11-03T15:20:14+08:00",
+                "arrived_at": "2026-11-05T10:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 36,
@@ -525,7 +525,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-11-01T15:20:14+08:00",
+                "arrived_at": "2026-11-03T10:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 25,
@@ -534,7 +534,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0025",
                 "parcel_id": 110,
-                "picked_up_at": "2026-11-02T17:20:14+08:00",
+                "picked_up_at": "2026-11-04T12:35:52+08:00",
                 "slot_no": "13",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00110"
@@ -542,7 +542,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-10-29T12:20:14+08:00",
+                "arrived_at": "2026-10-31T07:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 28,
@@ -551,7 +551,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0028",
                 "parcel_id": 113,
-                "picked_up_at": "2026-10-30T17:20:14+08:00",
+                "picked_up_at": "2026-11-01T12:35:52+08:00",
                 "slot_no": "16",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00113"
@@ -559,7 +559,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-10-26T09:20:14+08:00",
+                "arrived_at": "2026-10-28T04:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 31,
@@ -568,7 +568,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0031",
                 "parcel_id": 116,
-                "picked_up_at": "2026-10-27T11:20:14+08:00",
+                "picked_up_at": "2026-10-29T06:35:52+08:00",
                 "slot_no": "19",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00116"
@@ -576,7 +576,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-10-23T06:20:14+08:00",
+                "arrived_at": "2026-10-25T01:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 34,
@@ -585,7 +585,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0034",
                 "parcel_id": 119,
-                "picked_up_at": "2026-10-24T11:20:14+08:00",
+                "picked_up_at": "2026-10-26T06:35:52+08:00",
                 "slot_no": "22",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00119"
@@ -593,7 +593,7 @@
               {
                 "area_id": 3,
                 "area_name": "C区",
-                "arrived_at": "2026-10-21T06:20:14+08:00",
+                "arrived_at": "2026-10-23T01:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 23,
@@ -602,7 +602,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0023",
                 "parcel_id": 71,
-                "picked_up_at": "2026-10-22T11:20:14+08:00",
+                "picked_up_at": "2026-10-24T06:35:52+08:00",
                 "slot_no": "06",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00071"
@@ -610,7 +610,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-10-20T15:20:14+08:00",
+                "arrived_at": "2026-10-22T10:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 37,
@@ -619,7 +619,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0037",
                 "parcel_id": 122,
-                "picked_up_at": "2026-10-21T17:20:14+08:00",
+                "picked_up_at": "2026-10-23T12:35:52+08:00",
                 "slot_no": "25",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00122"
@@ -627,7 +627,7 @@
               {
                 "area_id": 3,
                 "area_name": "C区",
-                "arrived_at": "2026-10-18T15:20:14+08:00",
+                "arrived_at": "2026-10-20T10:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 26,
@@ -636,7 +636,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0026",
                 "parcel_id": 74,
-                "picked_up_at": "2026-10-19T17:20:14+08:00",
+                "picked_up_at": "2026-10-21T12:35:52+08:00",
                 "slot_no": "09",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00074"
@@ -644,7 +644,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-10-17T12:20:14+08:00",
+                "arrived_at": "2026-10-19T07:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 3,
@@ -653,7 +653,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0003",
                 "parcel_id": 125,
-                "picked_up_at": "2026-10-18T17:20:14+08:00",
+                "picked_up_at": "2026-10-20T12:35:52+08:00",
                 "slot_no": "28",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00125"
@@ -661,7 +661,7 @@
               {
                 "area_id": 3,
                 "area_name": "C区",
-                "arrived_at": "2026-10-15T12:20:14+08:00",
+                "arrived_at": "2026-10-17T07:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 29,
@@ -670,7 +670,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0029",
                 "parcel_id": 77,
-                "picked_up_at": "2026-10-16T17:20:14+08:00",
+                "picked_up_at": "2026-10-18T12:35:52+08:00",
                 "slot_no": "12",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00077"
@@ -678,7 +678,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-10-14T09:20:14+08:00",
+                "arrived_at": "2026-10-16T04:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 6,
@@ -687,7 +687,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0006",
                 "parcel_id": 128,
-                "picked_up_at": "2026-10-15T11:20:14+08:00",
+                "picked_up_at": "2026-10-17T06:35:52+08:00",
                 "slot_no": "31",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00128"
@@ -695,7 +695,7 @@
               {
                 "area_id": 3,
                 "area_name": "C区",
-                "arrived_at": "2026-10-12T09:20:14+08:00",
+                "arrived_at": "2026-10-14T04:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 32,
@@ -704,7 +704,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0032",
                 "parcel_id": 80,
-                "picked_up_at": "2026-10-13T11:20:14+08:00",
+                "picked_up_at": "2026-10-15T06:35:52+08:00",
                 "slot_no": "15",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00080"
@@ -712,7 +712,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-10-11T06:20:14+08:00",
+                "arrived_at": "2026-10-13T01:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 9,
@@ -721,7 +721,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0009",
                 "parcel_id": 131,
-                "picked_up_at": "2026-10-12T11:20:14+08:00",
+                "picked_up_at": "2026-10-14T06:35:52+08:00",
                 "slot_no": "01",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00131"
@@ -729,7 +729,7 @@
               {
                 "area_id": 3,
                 "area_name": "C区",
-                "arrived_at": "2026-10-09T06:20:14+08:00",
+                "arrived_at": "2026-10-11T01:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 35,
@@ -738,7 +738,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0035",
                 "parcel_id": 83,
-                "picked_up_at": "2026-10-10T11:20:14+08:00",
+                "picked_up_at": "2026-10-12T06:35:52+08:00",
                 "slot_no": "18",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00083"
@@ -746,7 +746,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-10-08T15:20:14+08:00",
+                "arrived_at": "2026-10-10T10:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 12,
@@ -755,7 +755,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0012",
                 "parcel_id": 134,
-                "picked_up_at": "2026-10-09T17:20:14+08:00",
+                "picked_up_at": "2026-10-11T12:35:52+08:00",
                 "slot_no": "04",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00134"
@@ -763,7 +763,7 @@
               {
                 "area_id": 3,
                 "area_name": "C区",
-                "arrived_at": "2026-10-06T15:20:14+08:00",
+                "arrived_at": "2026-10-08T10:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 38,
@@ -772,7 +772,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0038",
                 "parcel_id": 86,
-                "picked_up_at": "2026-10-07T17:20:14+08:00",
+                "picked_up_at": "2026-10-09T12:35:52+08:00",
                 "slot_no": "21",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00086"
@@ -780,7 +780,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-10-05T12:20:14+08:00",
+                "arrived_at": "2026-10-07T07:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 15,
@@ -789,7 +789,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0015",
                 "parcel_id": 137,
-                "picked_up_at": "2026-10-06T17:20:14+08:00",
+                "picked_up_at": "2026-10-08T12:35:52+08:00",
                 "slot_no": "07",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00137"
@@ -797,7 +797,7 @@
               {
                 "area_id": 3,
                 "area_name": "C区",
-                "arrived_at": "2026-10-03T12:20:14+08:00",
+                "arrived_at": "2026-10-05T07:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 4,
@@ -806,7 +806,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0004",
                 "parcel_id": 89,
-                "picked_up_at": "2026-10-04T17:20:14+08:00",
+                "picked_up_at": "2026-10-06T12:35:52+08:00",
                 "slot_no": "24",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00089"
@@ -814,7 +814,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-10-02T09:20:14+08:00",
+                "arrived_at": "2026-10-04T04:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 18,
@@ -823,7 +823,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0018",
                 "parcel_id": 140,
-                "picked_up_at": "2026-10-03T11:20:14+08:00",
+                "picked_up_at": "2026-10-05T06:35:52+08:00",
                 "slot_no": "10",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00140"
@@ -831,7 +831,7 @@
               {
                 "area_id": 3,
                 "area_name": "C区",
-                "arrived_at": "2026-09-30T09:20:14+08:00",
+                "arrived_at": "2026-10-02T04:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 7,
@@ -840,7 +840,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0007",
                 "parcel_id": 92,
-                "picked_up_at": "2026-10-01T11:20:14+08:00",
+                "picked_up_at": "2026-10-03T06:35:52+08:00",
                 "slot_no": "27",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00092"
@@ -848,7 +848,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-09-29T06:20:14+08:00",
+                "arrived_at": "2026-10-01T01:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 21,
@@ -857,7 +857,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0021",
                 "parcel_id": 143,
-                "picked_up_at": "2026-09-30T11:20:14+08:00",
+                "picked_up_at": "2026-10-02T06:35:52+08:00",
                 "slot_no": "13",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00143"
@@ -865,7 +865,7 @@
               {
                 "area_id": 3,
                 "area_name": "C区",
-                "arrived_at": "2026-09-27T06:20:14+08:00",
+                "arrived_at": "2026-09-29T01:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 10,
@@ -874,7 +874,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0010",
                 "parcel_id": 95,
-                "picked_up_at": "2026-09-28T11:20:14+08:00",
+                "picked_up_at": "2026-09-30T06:35:52+08:00",
                 "slot_no": "30",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00095"
@@ -882,7 +882,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-09-26T15:20:14+08:00",
+                "arrived_at": "2026-09-28T10:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 24,
@@ -899,7 +899,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-09-24T15:20:14+08:00",
+                "arrived_at": "2026-09-26T10:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 13,
@@ -908,7 +908,7 @@
                 "is_overdue": false,
                 "masked_phone": "138****0013",
                 "parcel_id": 98,
-                "picked_up_at": "2026-09-25T17:20:14+08:00",
+                "picked_up_at": "2026-09-27T12:35:52+08:00",
                 "slot_no": "01",
                 "status": "PICKED_UP",
                 "tracking_no": "TEST-PARCEL-00098"
@@ -916,7 +916,7 @@
               {
                 "area_id": 2,
                 "area_name": "B区",
-                "arrived_at": "2026-09-23T12:20:14+08:00",
+                "arrived_at": "2026-09-25T07:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 27,
@@ -939,10 +939,10 @@
     {
       "name": "按运单号精确过滤新入库包裹",
       "client": "工作人员",
-      "at": "2026-12-16T17:20:16+08:00",
+      "at": "2026-12-18T12:35:54+08:00",
       "request": {
         "method": "GET",
-        "path": "/api/parcels?tracking_no=C-APP-1216172015&limit=200",
+        "path": "/api/parcels?tracking_no=C-APP-1218123553&limit=200",
         "body": null
       },
       "response": {
@@ -955,7 +955,7 @@
               {
                 "area_id": 3,
                 "area_name": "C区",
-                "arrived_at": "2026-12-16T17:20:16+08:00",
+                "arrived_at": "2026-12-18T12:35:54+08:00",
                 "company_id": 1,
                 "company_name": "测试快递公司1",
                 "customer_id": 1,
@@ -967,7 +967,7 @@
                 "picked_up_at": null,
                 "slot_no": "06",
                 "status": "WAITING",
-                "tracking_no": "C-APP-1216172015"
+                "tracking_no": "C-APP-1218123553"
               }
             ]
           },
@@ -978,10 +978,10 @@
     {
       "name": "按运单号子串过滤",
       "client": "工作人员",
-      "at": "2026-12-16T17:20:16+08:00",
+      "at": "2026-12-18T12:35:54+08:00",
       "request": {
         "method": "GET",
-        "path": "/api/parcels?tracking_no=APP-1216172015&limit=200",
+        "path": "/api/parcels?tracking_no=APP-1218123553&limit=200",
         "body": null
       },
       "response": {
@@ -994,7 +994,7 @@
               {
                 "area_id": 3,
                 "area_name": "C区",
-                "arrived_at": "2026-12-16T17:20:16+08:00",
+                "arrived_at": "2026-12-18T12:35:54+08:00",
                 "company_id": 1,
                 "company_name": "测试快递公司1",
                 "customer_id": 1,
@@ -1006,7 +1006,7 @@
                 "picked_up_at": null,
                 "slot_no": "06",
                 "status": "WAITING",
-                "tracking_no": "C-APP-1216172015"
+                "tracking_no": "C-APP-1218123553"
               }
             ]
           },
@@ -1017,7 +1017,7 @@
     {
       "name": "运单号输入通配符 % 检索",
       "client": "工作人员",
-      "at": "2026-12-16T17:20:16+08:00",
+      "at": "2026-12-18T12:35:54+08:00",
       "request": {
         "method": "GET",
         "path": "/api/parcels?tracking_no=%25&limit=200",
@@ -1038,7 +1038,7 @@
     {
       "name": "按收件人姓名过滤",
       "client": "工作人员",
-      "at": "2026-12-16T17:20:16+08:00",
+      "at": "2026-12-18T12:35:54+08:00",
       "request": {
         "method": "GET",
         "path": "/api/parcels?customer=%E6%B5%8B%E8%AF%95%E7%94%A8%E6%88%B701&limit=200",
@@ -1054,7 +1054,7 @@
               {
                 "area_id": 3,
                 "area_name": "C区",
-                "arrived_at": "2026-12-16T17:20:16+08:00",
+                "arrived_at": "2026-12-18T12:35:54+08:00",
                 "company_id": 1,
                 "company_name": "测试快递公司1",
                 "customer_id": 1,
@@ -1066,12 +1066,12 @@
                 "picked_up_at": null,
                 "slot_no": "06",
                 "status": "WAITING",
-                "tracking_no": "C-APP-1216172015"
+                "tracking_no": "C-APP-1218123553"
               },
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-15T09:20:14+08:00",
+                "arrived_at": "2026-12-17T04:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 1,
@@ -1088,7 +1088,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-14T16:20:14+08:00",
+                "arrived_at": "2026-12-16T11:35:52+08:00",
                 "company_id": 1,
                 "company_name": "测试快递公司1",
                 "customer_id": 1,
@@ -1105,7 +1105,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-14T08:20:14+08:00",
+                "arrived_at": "2026-12-16T03:35:52+08:00",
                 "company_id": 3,
                 "company_name": "测试快递公司3",
                 "customer_id": 1,
@@ -1122,7 +1122,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-13T15:20:14+08:00",
+                "arrived_at": "2026-12-15T10:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 1,
@@ -1139,7 +1139,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-13T07:20:14+08:00",
+                "arrived_at": "2026-12-15T02:35:52+08:00",
                 "company_id": 1,
                 "company_name": "测试快递公司1",
                 "customer_id": 1,
@@ -1156,7 +1156,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-12T14:20:14+08:00",
+                "arrived_at": "2026-12-14T09:35:52+08:00",
                 "company_id": 3,
                 "company_name": "测试快递公司3",
                 "customer_id": 1,
@@ -1173,7 +1173,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-12T06:20:14+08:00",
+                "arrived_at": "2026-12-14T01:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 1,
@@ -1190,7 +1190,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-11T17:20:14+08:00",
+                "arrived_at": "2026-12-13T12:35:52+08:00",
                 "company_id": 3,
                 "company_name": "测试快递公司3",
                 "customer_id": 1,
@@ -1207,7 +1207,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-11T13:20:14+08:00",
+                "arrived_at": "2026-12-13T08:35:52+08:00",
                 "company_id": 1,
                 "company_name": "测试快递公司1",
                 "customer_id": 1,
@@ -1224,7 +1224,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-10T12:20:14+08:00",
+                "arrived_at": "2026-12-12T07:35:52+08:00",
                 "company_id": 2,
                 "company_name": "测试快递公司2",
                 "customer_id": 1,
@@ -1241,7 +1241,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-09T11:20:14+08:00",
+                "arrived_at": "2026-12-11T06:35:52+08:00",
                 "company_id": 3,
                 "company_name": "测试快递公司3",
                 "customer_id": 1,
@@ -1258,7 +1258,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-08T10:20:14+08:00",
+                "arrived_at": "2026-12-10T05:35:52+08:00",
                 "company_id": 1,
                 "company_name": "测试快递公司1",
                 "customer_id": 1,
@@ -1281,7 +1281,7 @@
     {
       "name": "组合条件过滤（公司+收件人+状态）",
       "client": "工作人员",
-      "at": "2026-12-16T17:20:16+08:00",
+      "at": "2026-12-18T12:35:54+08:00",
       "request": {
         "method": "GET",
         "path": "/api/parcels?company_id=1&customer=%E6%B5%8B%E8%AF%95%E7%94%A8%E6%88%B701&status=WAITING&limit=200",
@@ -1297,7 +1297,7 @@
               {
                 "area_id": 3,
                 "area_name": "C区",
-                "arrived_at": "2026-12-16T17:20:16+08:00",
+                "arrived_at": "2026-12-18T12:35:54+08:00",
                 "company_id": 1,
                 "company_name": "测试快递公司1",
                 "customer_id": 1,
@@ -1309,12 +1309,12 @@
                 "picked_up_at": null,
                 "slot_no": "06",
                 "status": "WAITING",
-                "tracking_no": "C-APP-1216172015"
+                "tracking_no": "C-APP-1218123553"
               },
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-14T16:20:14+08:00",
+                "arrived_at": "2026-12-16T11:35:52+08:00",
                 "company_id": 1,
                 "company_name": "测试快递公司1",
                 "customer_id": 1,
@@ -1331,7 +1331,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-13T07:20:14+08:00",
+                "arrived_at": "2026-12-15T02:35:52+08:00",
                 "company_id": 1,
                 "company_name": "测试快递公司1",
                 "customer_id": 1,
@@ -1348,7 +1348,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-11T13:20:14+08:00",
+                "arrived_at": "2026-12-13T08:35:52+08:00",
                 "company_id": 1,
                 "company_name": "测试快递公司1",
                 "customer_id": 1,
@@ -1365,7 +1365,7 @@
               {
                 "area_id": 1,
                 "area_name": "A区",
-                "arrived_at": "2026-12-08T10:20:14+08:00",
+                "arrived_at": "2026-12-10T05:35:52+08:00",
                 "company_id": 1,
                 "company_name": "测试快递公司1",
                 "customer_id": 1,

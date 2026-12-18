@@ -5,7 +5,7 @@
     .venv/Scripts/python scripts/run_c_app_tests.py
 
 流程：
-1. 用本地 .env 的管理员连接重建独立测试库（默认 campus_parcel_c_apptest）；
+1. 用本地 .env 的管理员连接创建独立随机测试库，结束后自动清理；
 2. 生成种子 SQL（scripts/generate_seed.py，结束后恢复仓库内 sql/20_seed.sql）、
    部署 B 部分 SQL（scripts/run_b.py）与应用最小权限角色（scripts/setup_app_roles.py）；
 3. 通过 Flask 应用真实路由 + 真实 MySQL 8.0 执行 20 项应用用例，逐项记录请求/响应/数据库核对；
@@ -26,7 +26,7 @@ import sys
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
-from urllib.parse import quote, urlencode
+from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 import pymysql
@@ -44,10 +44,11 @@ SCRIPTS_DIR = ROOT / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 from db_common import connect as db_connect  # noqa: E402
-from db_common import parse_url  # noqa: E402
+from db_common import parse_url, url_with_db  # noqa: E402
 
 TZ = ZoneInfo("Asia/Shanghai")
-TESTER = "C（杨）"
+from mysql_common import sandbox, role_user
+TESTER = "应用自动验收"
 NEW_PASSWORD = "TestPass#2026"
 ADMIN_USER = "test_employee_04"
 STAFF_USER = "test_employee_01"
@@ -309,38 +310,12 @@ class Recorder:
 # ---------- 数据库准备 ----------
 
 
-def url_with_db(dsn: str, db_name: str) -> str:
-    """替换 MySQL 连接串中的库名，保留账号、口令与主机端口。"""
-    if not re.fullmatch(r"[A-Za-z0-9_]+", db_name):
-        raise ValueError("测试库名只允许字母、数字与下划线")
-    cfg = parse_url(dsn)
-    return (
-        f"mysql://{quote(cfg['user'], safe='')}:{quote(cfg['password'], safe='')}"
-        f"@{cfg['host']}:{cfg['port']}/{db_name}"
-    )
-
-
 def build_test_database(db_name: str, admin_dsn: str, app_dsn: str) -> tuple[str, str, list[str]]:
     """重建 MySQL 测试库并执行种子生成、SQL 部署与应用账号授权脚本。"""
-    admin_cfg = parse_url(admin_dsn)
     test_admin_dsn = url_with_db(admin_dsn, db_name)
     test_app_dsn = url_with_db(app_dsn, db_name)
-    conn = pymysql.connect(
-        host=admin_cfg["host"],
-        port=admin_cfg["port"],
-        user=admin_cfg["user"],
-        password=admin_cfg["password"],
-        charset="utf8mb4",
-        autocommit=True,
-    )
-    try:
-        cur = conn.cursor()
-        cur.execute(f"DROP DATABASE IF EXISTS `{db_name}`")
-        cur.execute(
-            f"CREATE DATABASE `{db_name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
-        )
-    finally:
-        conn.close()
+    if (parse_url(app_dsn)["host"], parse_url(app_dsn)["port"]) != (parse_url(admin_dsn)["host"], parse_url(admin_dsn)["port"]):
+        raise RuntimeError("两条连接必须指向同一实例")
     seed_path = ROOT / "sql" / "20_seed.sql"
     original_seed = seed_path.read_bytes()
     logs: list[str] = []
@@ -1880,7 +1855,7 @@ def run_cases(rec: Recorder, app, *, seed_password: str, db_logs: list[str]) -> 
     view_conn = pymysql.connect(
         host=app_cfg["host"],
         port=app_cfg["port"],
-        user="app_customer",
+        user=role_user(app_cfg["database"], "app_customer"),
         password=app_cfg["password"],
         database=app_cfg["database"],
         charset="utf8mb4",
@@ -1957,14 +1932,14 @@ def write_outputs(rec: Recorder, *, run_id: str, started_at: str, finished_at: s
     )
 
     lines = [
-        "# C（杨）应用端测试记录与证据对照",
+        "# 杨睿麟负责的应用端测试记录与证据对照",
         "",
         "> 本文件由 `scripts/run_c_app_tests.py` 自动生成：在全新测试库 "
         f"`{rec.db_name}` 上重建种子与对象后，通过 Flask 应用真实路由 + 真实 MySQL 8.0 执行。",
         f"> 运行编号：`{run_id}`；测试时间：{started_at} 至 {finished_at}（Asia/Shanghai）；"
         f"测试人：{TESTER}。",
         f"> 环境：Python {summary['python']}；{summary['mysql']}；每次运行独立建库，"
-        "结束后恢复仓库内 `sql/20_seed.sql`，测试结束后恢复原开发库账号授权，不修改开发库数据。",
+        "结束后恢复仓库内 `sql/20_seed.sql`，自动清理本轮验证库和专用账号，不修改演示库。",
         "> 脱敏：证据日志中的口令、CSRF 令牌、正确取件码以 `***` 或占位文本替代；"
         "不含会话 Cookie、密钥与真实个人信息；测试手机号与姓名为虚构数据。",
         "",
@@ -1974,7 +1949,7 @@ def write_outputs(rec: Recorder, *, run_id: str, started_at: str, finished_at: s
         "- 机器可读记录：`app_test_records.json`；逐项请求/响应/数据库核对：`logs/<用例编号>.json`；"
         "关键页面截图：`screenshots/`。",
         "- 覆盖范围：功能 F-01—F-10、事务一致性 T-03、权限 P-01—P-04、安全 S1—S4 与 S7（共 20 项）。"
-        "并发 X-A/B/C、S5、S6 由 B（王）提供证据，见 `docs/B_测试记录与证据对照.md`。",
+        "并发 X-A/B/C、S5、S6 由数据库脚本验证，见 `docs/B_测试记录与证据对照.md`。",
         "",
         "| 用例编号 | 输入 | 预期结果 | 实际结果 | 证据编号 / 日志 | 结论 | 测试人 / 时间 |",
         "|---|---|---|---|---|---|---|",
@@ -2029,11 +2004,11 @@ def write_outputs(rec: Recorder, *, run_id: str, started_at: str, finished_at: s
         "| S2 | 篡改 URL 读取他人包裹 | 证据 `C-S2`：[logs/S2.json](logs/S2.json) | 403 无他人数据 + PERMISSION_DENIED 审计 |",
         "| S3 | 普通用户调用管理员接口 | 证据 `C-S3`：[logs/S3.json](logs/S3.json) | 403 + PERMISSION_DENIED 审计（target_type=COMPANY） |",
         "| S4 | 连续 5 次错误取件码 | 证据 `C-S4`：[logs/S4.json](logs/S4.json) | 5 条 PICKUP_VERIFY_FAIL 日志，第 6 次 423 锁定 |",
-        "| S5 | 应用账号改删审计日志 | B 证据（`docs/B_测试记录与证据对照.md`） | 数据库权限范围，已在 B 记录通过 |",
-        "| S6 | 修改日志后哈希链校验 | B 证据（`docs/B_测试记录与证据对照.md`） | 数据库范围通过；应用端校验接口见 `C-F-10` 哈希链校验有效 |",
+        "| S5 | 工作人员改审计、删登录记录 | B 证据（`docs/B_测试记录与证据对照.md`） | 数据库权限范围，已在 B 记录通过 |",
+        "| S6 | 修改日志后哈希链校验 | B 证据（`docs/B_测试记录与证据对照.md`） | 数据库范围通过；数据库校验见 S6-TAMPER-DETECTED |",
         "| S7 | 检查接口返回值与视图输出 | 证据 `C-S7`：[logs/S7.json](logs/S7.json) | 扫描全部响应无敏感字段/完整手机号，视图列与脱敏视图核对 |",
         "",
-        "## 4. 与 B（王）核对事项",
+        "## 4. 业务核对",
         "",
         "1. **取件完成后货位释放**：C-F-06、C-F-07、C-F-08 均核对库中该货位无 WAITING 占用且 "
         "`/api/reference/options` 的 `is_occupied=false`，与 B 的 `T-SUCCESS` 事务结果一致。",
@@ -2042,9 +2017,9 @@ def write_outputs(rec: Recorder, *, run_id: str, started_at: str, finished_at: s
         "`PICKUP_VERIFY_FAIL/FAILED` 审计日志。",
         "3. **应用最小权限账号**：MySQL 8 无原生行级安全，应用按请求角色分别使用 "
         "`app_customer`/`app_staff`/`report_reader` 账号连接，`app_admin` 由 "
-        "`scripts/setup_app_roles.py` 按管理员维护需要补充（`sql/60_security.sql` 仅创建前三个账号"
-        "并硬编码开发库授权）；本人包裹通过视图内 `@current_customer_id` 会话变量过滤 + 后端归属校验"
-        "双重控制；未改动 B 的 `sql/00—60` 逻辑脚本。",
+        "`scripts/setup_app_roles.py` 按库配置。测试库使用独立账号，"
+        "本人包裹通过视图内 `@current_customer_id` 会话变量过滤 + 后端归属校验"
+        "双重控制；授权按当前库生效。",
         "4. **种子数据**：每次运行用本机 `.env` 密钥经 `scripts/generate_seed.py` 重新生成 `sql/20_seed.sql`，"
         "再按 `scripts/run_b.py` 顺序部署，结束后恢复仓库内种子文件。",
         "",
@@ -2060,12 +2035,15 @@ def write_outputs(rec: Recorder, *, run_id: str, started_at: str, finished_at: s
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="C 应用端 20 项验收测试与证据生成")
-    parser.add_argument("--db-name", default="campus_parcel_c_apptest", help="独立测试库名")
-    parser.add_argument("--keep-db", action="store_true", help="保留测试库（默认保留以便复查）")
     parser.add_argument("--output-dir", default=str(ROOT / "assets" / "c_evidence"))
     args = parser.parse_args()
 
     load_env()
+    with sandbox("apptest") as db_name:
+        return run_suite(db_name, args.output_dir)
+
+
+def run_suite(db_name, output_dir):
     admin_dsn = os.environ.get("B_DATABASE_URL")
     app_dsn = os.environ.get("DATABASE_URL")
     if not admin_dsn or not app_dsn:
@@ -2076,8 +2054,8 @@ def main() -> int:
 
     run_id = datetime.now(TZ).strftime("%Y%m%d-%H%M%S")
     started_at = now_iso()
-    print(f"[run] {run_id} 重建测试库 {args.db_name}")
-    test_admin_dsn, test_app_dsn, db_logs = build_test_database(args.db_name, admin_dsn, app_dsn)
+    print(f"[run] {run_id} 创建专用测试库 {db_name}")
+    test_admin_dsn, test_app_dsn, db_logs = build_test_database(db_name, admin_dsn, app_dsn)
     settings = Settings(
         database_url=test_app_dsn,
         secret_key=os.environ["SECRET_KEY"],
@@ -2091,9 +2069,9 @@ def main() -> int:
         cur.execute("SELECT VERSION() AS v")
         mysql_version = cur.fetchone()["v"]
     rec = Recorder(
-        run_id=run_id, db_name=args.db_name, admin_conn=admin_conn,
+        run_id=run_id, db_name=db_name, admin_conn=admin_conn,
         query_dsn=test_admin_dsn, app_dsn=test_app_dsn, aes_key=aes_key,
-        output_dir=Path(args.output_dir),
+        output_dir=Path(output_dir),
     )
     rec.meta = {"started_at": started_at, "db_logs": db_logs}
     try:
@@ -2102,18 +2080,6 @@ def main() -> int:
               f"student={state.get('student_username')}")
     finally:
         admin_conn.close()
-        # sql/60_security.sql 会全局回收应用账号权限：测试结束后重新按原开发库授权。
-        original_db = parse_url(admin_dsn)["database"]
-        if original_db != args.db_name:
-            restore = subprocess.run(
-                [sys.executable, str(ROOT / "scripts" / "setup_app_roles.py")],
-                cwd=str(ROOT), env=os.environ.copy(), capture_output=True, text=True,
-                encoding="utf-8", errors="replace",
-            )
-            restore_out = ((restore.stdout or "") + (restore.stderr or "")).strip()
-            db_logs.append(f"$ python scripts/setup_app_roles.py (restore {original_db})\n"
-                           f"{restore_out}")
-            print(f"[db] restore dev grants exit={restore.returncode}")
     finished_at = now_iso()
     write_outputs(rec, run_id=run_id, started_at=started_at, finished_at=finished_at,
                   db_logs=db_logs, mysql_version=mysql_version)
@@ -2126,7 +2092,7 @@ def main() -> int:
             if not assertion["passed"]:
                 print(f"    FAIL {assertion['name']}: expected={assertion['expected']!r} "
                       f"actual={assertion['actual']!r}")
-    print(f"[done] total={len(rec.cases)} failed={len(failed)} output={args.output_dir}")
+    print(f"[done] total={len(rec.cases)} failed={len(failed)} output={output_dir}")
     return 1 if failed else 0
 
 

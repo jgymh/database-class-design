@@ -1,11 +1,11 @@
 {
-  "run_id": "20261216-172011",
-  "database": "campus_parcel_c_apptest",
+  "run_id": "20261218-123549",
+  "database": "parcel_apptest_b032121481a6",
   "case_id": "F-07",
   "title": "异常登记与处理（OPEN 禁止取件，RESOLVED 后可继续）",
   "conclusion": "通过",
-  "started_at": "2026-12-16T17:20:16+08:00",
-  "finished_at": "2026-12-16T17:20:16+08:00",
+  "started_at": "2026-12-18T12:35:54+08:00",
+  "finished_at": "2026-12-18T12:35:54+08:00",
   "input": "工作人员对无异常待取包裹 POST /api/parcels/<id>/exceptions 登记 DAMAGED 异常，重复登记；异常 OPEN 时以正确取件码取件；GET /api/exceptions 查询；POST /api/exceptions/<id>/resolve 解决并重复解决；解决后再次取件。",
   "expected": "登记成功状态 OPEN、重复登记 409；OPEN 期间取件被 409 拒绝且不改状态；解决后状态 RESOLVED 并写 EXCEPTION_RESOLVE 事件与审计；随后正常取件成功并释放货位。",
   "actual": "HTTP 200，exception_id=14，status=OPEN；重复登记 OPEN 异常被拒绝 409：409；OPEN 异常阻断取件 409：409；异常列表按 parcel_id 查询到 1 条 OPEN 异常：true；HTTP 200，exception_id=14，status=RESOLVED；异常记录含处理人/时间/说明，事件 EXCEPTION_OPEN 与 EXCEPTION_RESOLVE 各 1 条：true；HTTP 200，status=PICKED_UP，货位 1-20 已释放",
@@ -16,7 +16,7 @@
     {
       "name": "登记包裹异常",
       "client": "工作人员",
-      "at": "2026-12-16T17:20:16+08:00",
+      "at": "2026-12-18T12:35:54+08:00",
       "request": {
         "method": "POST",
         "path": "/api/parcels/20/exceptions",
@@ -34,7 +34,7 @@
             "exception_id": 14,
             "exception_type": "DAMAGED",
             "parcel_id": 20,
-            "reported_at": "2026-12-16T17:20:16+08:00",
+            "reported_at": "2026-12-18T12:35:54+08:00",
             "status": "OPEN"
           },
           "message": "异常已登记"
@@ -44,7 +44,7 @@
     {
       "name": "为同一包裹重复登记异常",
       "client": "工作人员",
-      "at": "2026-12-16T17:20:16+08:00",
+      "at": "2026-12-18T12:35:54+08:00",
       "request": {
         "method": "POST",
         "path": "/api/parcels/20/exceptions",
@@ -65,7 +65,7 @@
     {
       "name": "异常 OPEN 期间以正确取件码取件",
       "client": "工作人员",
-      "at": "2026-12-16T17:20:16+08:00",
+      "at": "2026-12-18T12:35:54+08:00",
       "request": {
         "method": "POST",
         "path": "/api/parcels/20/pickup",
@@ -98,7 +98,7 @@
     {
       "name": "按包裹查询异常列表",
       "client": "工作人员",
-      "at": "2026-12-16T17:20:16+08:00",
+      "at": "2026-12-18T12:35:54+08:00",
       "request": {
         "method": "GET",
         "path": "/api/exceptions?parcel_id=20&limit=20",
@@ -119,7 +119,7 @@
                 "exception_type": "DAMAGED",
                 "parcel_id": 20,
                 "parcel_status": "WAITING",
-                "reported_at": "2026-12-16T17:20:16+08:00",
+                "reported_at": "2026-12-18T12:35:54+08:00",
                 "reported_by": 1,
                 "reported_by_name": "测试工作人员01",
                 "resolution": null,
@@ -138,7 +138,7 @@
     {
       "name": "解决异常",
       "client": "工作人员",
-      "at": "2026-12-16T17:20:16+08:00",
+      "at": "2026-12-18T12:35:54+08:00",
       "request": {
         "method": "POST",
         "path": "/api/exceptions/14/resolve",
@@ -162,7 +162,7 @@
     {
       "name": "重复解决同一异常",
       "client": "工作人员",
-      "at": "2026-12-16T17:20:16+08:00",
+      "at": "2026-12-18T12:35:54+08:00",
       "request": {
         "method": "POST",
         "path": "/api/exceptions/14/resolve",
@@ -213,7 +213,7 @@
     {
       "name": "异常解决后再次取件",
       "client": "工作人员",
-      "at": "2026-12-16T17:20:16+08:00",
+      "at": "2026-12-18T12:35:54+08:00",
       "request": {
         "method": "POST",
         "path": "/api/parcels/20/pickup",
@@ -227,7 +227,7 @@
           "code": 0,
           "data": {
             "parcel_id": 20,
-            "picked_up_at": "2026-12-16T17:20:16+08:00",
+            "picked_up_at": "2026-12-18T12:35:54+08:00",
             "pickup_id": 77,
             "slot_released": true,
             "status": "PICKED_UP"

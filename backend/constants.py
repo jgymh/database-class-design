@@ -91,3 +91,13 @@ PICKUP_CODE_LENGTH = 6
 PICKUP_CODE_RETRY = 8
 MIN_PASSWORD_LENGTH = 8
 MAX_PAGE_SIZE = 200
+
+
+def role_user(database: str, role: str) -> str:
+    """默认演示库沿用原账号，其余库按库名隔离账号。最长 26 字符。"""
+    import hashlib
+    if role not in (DB_ROLE_CUSTOMER, DB_ROLE_STAFF, DB_ROLE_STATS, DB_ROLE_ADMIN):
+        raise ValueError("未知数据库角色")
+    if database == "campus_parcel":
+        return role
+    return hashlib.sha256(database.encode()).hexdigest()[:12] + "_" + role

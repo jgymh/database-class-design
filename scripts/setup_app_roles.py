@@ -1,11 +1,4 @@
-"""部署应用最小权限 MySQL 账号：app_customer / app_staff / report_reader / app_admin。
-
-sql/60_security.sql 只创建三个基础账号并把权限硬编码到 campus_parcel 库；
-本脚本按 B_DATABASE_URL 指向的实际目标库（开发库或独立测试库）幂等授权，
-设置四个账号的统一受控口令（来自 APP_DB_PASSWORD），并补充管理员基础数据
-维护所需的 app_admin 账号。管理员账号 app_admin 是 app_staff 权限与基础数据
-维护权限的并集，不含审计表 UPDATE/DELETE。
-"""
+"""按库配置四类应用账号。已有账号必须通过口令校验，不重设口令。"""
 
 from __future__ import annotations
 
@@ -19,6 +12,9 @@ import pymysql
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from db_common import load_env, parse_url  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from backend.constants import role_user
 
 DB_USERS = ["app_customer", "app_staff", "report_reader", "app_admin"]
 ADMIN_TABLES = [
@@ -46,8 +42,15 @@ def _run(cur, sql: str, params: tuple = ()) -> None:
 
 def _grant_common(cur, database: str, user: str) -> None:
     """app_staff 与 app_admin 共有的业务读写、过程执行与审计只追加权限。"""
-    account = _quote(user)
-    _run(cur, f"GRANT SELECT ON `{database}`.* TO {account}")
+    account = _quote(role_user(database, user))
+    cur.execute(
+        "SELECT table_name FROM information_schema.tables WHERE table_schema=%s",
+        (database,),
+    )
+    for (name,) in cur.fetchall():
+        if not IDENTIFIER_RE.fullmatch(name):
+            raise ValueError("异常的表名")
+        _run(cur, f"GRANT SELECT ON `{database}`.`{name}` TO {account}")
     for table in ("parcel", "exception_record"):
         _run(cur, f"GRANT INSERT, UPDATE ON `{database}`.`{table}` TO {account}")
     for table in (
@@ -77,14 +80,17 @@ def grant_privileges(cur, database: str, user: str) -> None:
     if user == "app_customer":
         _run(
             cur,
-            f"GRANT SELECT ON `{database}`.`customer_parcel_masked_view` TO {_quote(user)}",
+            f"GRANT SELECT ON `{database}`.`customer_parcel_masked_view` TO {_quote(role_user(database, user))}",
         )
         return
     if user == "report_reader":
-        for view in ("company_parcel_statistics_view", "security_event_statistics_view"):
+        for view in (
+            "company_parcel_statistics_view",
+            "security_event_statistics_view",
+        ):
             _run(
                 cur,
-                f"GRANT SELECT ON `{database}`.`{view}` TO {_quote(user)}",
+                f"GRANT SELECT ON `{database}`.`{view}` TO {_quote(role_user(database, user))}",
             )
         return
     if user == "app_staff":
@@ -92,7 +98,7 @@ def grant_privileges(cur, database: str, user: str) -> None:
         return
     if user == "app_admin":
         _grant_common(cur, database, user)
-        account = _quote(user)
+        account = _quote(role_user(database, user))
         for table in ADMIN_TABLES:
             _run(
                 cur,
@@ -109,7 +115,7 @@ def grant_privileges(cur, database: str, user: str) -> None:
 
 
 def setup(admin_dsn: str, app_password: str, *, check: bool = False) -> dict:
-    """幂等创建/更新四个应用 MySQL 账号，并按目标库授权。"""
+    """创建或复核四个应用 MySQL 账号，并按目标库授权。"""
     if len(app_password) < 12:
         raise ValueError("APP_DB_PASSWORD 至少 12 个字符")
     cfg = parse_url(admin_dsn)
@@ -138,25 +144,42 @@ def setup(admin_dsn: str, app_password: str, *, check: bool = False) -> dict:
             (database,),
         )
         if cur.fetchone()[0] == 0:
-            raise RuntimeError(f"目标数据库 {database} 尚未部署表结构，请先执行 sql/00—60")
+            raise RuntimeError(
+                f"目标数据库 {database} 尚未部署表结构，请先执行 sql/00—60"
+            )
         if check:
             result = {}
             for user in DB_USERS:
-                cur.execute(f"SHOW GRANTS FOR {_quote(user)}")
-                result[user] = [row[0] for row in cur.fetchall()]
+                cur.execute(f"SHOW GRANTS FOR {_quote(role_user(database, user))}")
+                result[role_user(database, user)] = [row[0] for row in cur.fetchall()]
             return {"database": database, "grants": result}
         for user in DB_USERS:
+            name = role_user(database, user)
             cur.execute(
-                f"CREATE USER IF NOT EXISTS {_quote(user)} IDENTIFIED BY %s",
-                (app_password,),
+                "SELECT COUNT(*) FROM mysql.user WHERE User=%s AND Host='localhost'",
+                (name,),
             )
-            cur.execute(f"ALTER USER {_quote(user)} IDENTIFIED BY %s", (app_password,))
+            if cur.fetchone()[0]:
+                with pymysql.connect(
+                    host=cfg["host"], port=cfg["port"], user=name, password=app_password
+                ) as existing:
+                    with existing.cursor() as chk:
+                        chk.execute("SELECT CURRENT_USER()")
+                        if chk.fetchone()[0] != name + "@localhost":
+                            raise RuntimeError("同名账号归属不明，停止授权")
+            else:
+                cur.execute(
+                    f"CREATE USER {_quote(name)} IDENTIFIED BY %s", (app_password,)
+                )
             grant_privileges(cur, database, user)
-        cur.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=%s", (database,))
+        cur.execute(
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=%s",
+            (database,),
+        )
         table_count = cur.fetchone()[0]
         return {
             "database": database,
-            "users": DB_USERS,
+            "users": [role_user(database, role) for role in DB_USERS],
             "tables_visible": table_count,
         }
     finally:
@@ -176,7 +199,9 @@ def main() -> None:
     admin_dsn = args.admin_dsn or os.environ.get("B_DATABASE_URL")
     password = os.environ.get("APP_DB_PASSWORD")
     if not admin_dsn:
-        raise RuntimeError("请在本地 .env 设置 B_DATABASE_URL（具备建用户与授权权限的 MySQL 管理员）")
+        raise RuntimeError(
+            "请在本地 .env 设置 B_DATABASE_URL（具备建用户与授权权限的 MySQL 管理员）"
+        )
     if not password:
         raise RuntimeError("请在本地 .env 设置 APP_DB_PASSWORD（应用数据库账号口令）")
     result = setup(admin_dsn, password, check=args.check)

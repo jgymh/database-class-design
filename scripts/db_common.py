@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import unquote, urlparse, quote
+import re
 
 import pymysql
 
@@ -67,3 +68,14 @@ def connect(
     cursor.execute("SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED")
     cursor.close()
     return conn
+
+
+def url_with_db(dsn: str, db_name: str) -> str:
+    """替换 MySQL 连接串中的库名，保留账号、口令与主机端口。"""
+    if not re.fullmatch(r"[A-Za-z0-9_]+", db_name):
+        raise ValueError("测试库名只允许字母、数字与下划线")
+    cfg = parse_url(dsn)
+    return (
+        f"mysql://{quote(cfg['user'], safe='')}:{quote(cfg['password'], safe='')}"
+        f"@{cfg['host']}:{cfg['port']}/{db_name}"
+    )

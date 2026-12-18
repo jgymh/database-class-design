@@ -19,7 +19,7 @@ BEGIN
       AND a.role IN ('STAFF', 'ADMIN')
       AND (a.locked_until IS NULL OR a.locked_until <= NOW(6));
     IF v_active = 0 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Inactive or invalid employee (MySQL errno 1142 analog)';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Inactive or invalid employee';
     END IF;
 
     SELECT status, customer_id INTO v_status, v_customer_id
@@ -28,7 +28,7 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Parcel not found';
     END IF;
     IF v_status <> 'WAITING' THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Parcel is not waiting (MySQL errno 3819 analog)';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Parcel is not waiting';
     END IF;
     SELECT COUNT(*) INTO v_open_exc FROM exception_record
     WHERE parcel_id = p_parcel_id AND status = 'OPEN';
@@ -78,7 +78,7 @@ BEGIN
     SELECT COUNT(*) INTO v_occupied FROM parcel
     WHERE area_id = p_area_id AND slot_no = p_slot_no AND status = 'WAITING';
     IF v_occupied > 0 THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Slot occupied (MySQL errno 1062 analog)';
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Slot occupied';
     END IF;
 
     INSERT INTO parcel (company_id, tracking_no, customer_id, area_id, slot_no,
