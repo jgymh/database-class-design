@@ -1,0 +1,368 @@
+{
+  "timezone": "+08:00",
+  "events": [
+    {
+      "connection": "A",
+      "started": "2026-12-18T12:35:47.567337",
+      "sql": "SELECT CONNECTION_ID(),VERSION(),@@transaction_isolation,@@time_zone",
+      "result": [
+        [
+          224,
+          "8.0.40",
+          "READ-COMMITTED",
+          "+08:00"
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.567522"
+    },
+    {
+      "connection": "B",
+      "started": "2026-12-18T12:35:47.567539",
+      "sql": "SELECT CONNECTION_ID(),VERSION(),@@transaction_isolation,@@time_zone",
+      "result": [
+        [
+          225,
+          "8.0.40",
+          "READ-COMMITTED",
+          "+08:00"
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.567669"
+    },
+    {
+      "connection": "O",
+      "started": "2026-12-18T12:35:47.567678",
+      "sql": "SELECT action,COUNT(*) FROM security_audit_log WHERE occurred_at BETWEEN DATE_SUB(NOW(6), INTERVAL 7 DAY) AND NOW(6) AND result IN ('DENIED','FAILED') GROUP BY action ORDER BY action",
+      "result": [
+        [
+          "LOGIN",
+          10
+        ],
+        [
+          "PERMISSION_DENIED",
+          8
+        ],
+        [
+          "PICKUP_VERIFY_FAIL",
+          10
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.568437"
+    },
+    {
+      "connection": "A",
+      "started": "2026-12-18T12:35:47.568493",
+      "sql": "START TRANSACTION",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.568578"
+    },
+    {
+      "connection": "A",
+      "started": "2026-12-18T12:35:47.568584",
+      "sql": "SELECT parcel_id FROM parcel WHERE parcel_id=20 FOR UPDATE",
+      "result": [
+        [
+          20
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.568942"
+    },
+    {
+      "connection": "B",
+      "started": "2026-12-18T12:35:47.568947",
+      "sql": "START TRANSACTION",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.569016"
+    },
+    {
+      "connection": "B",
+      "started": "2026-12-18T12:35:47.569835",
+      "sql": "CALL sp_complete_pickup(20,2)",
+      "error": [
+        1644,
+        "Parcel is not waiting"
+      ],
+      "ended": "2026-12-18T12:35:47.574208"
+    },
+    {
+      "connection": "O",
+      "started": "2026-12-18T12:35:47.571080",
+      "sql": "SELECT wt.PROCESSLIST_ID AS waiting,bt.PROCESSLIST_ID AS blocking FROM performance_schema.data_lock_waits w JOIN performance_schema.threads wt ON w.REQUESTING_THREAD_ID=wt.THREAD_ID JOIN performance_schema.threads bt ON w.BLOCKING_THREAD_ID=bt.THREAD_ID WHERE wt.PROCESSLIST_ID IN (224,225)",
+      "result": [
+        [
+          225,
+          224
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.571934"
+    },
+    {
+      "connection": "A",
+      "started": "2026-12-18T12:35:47.571945",
+      "sql": "CALL sp_complete_pickup(20,2)",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.573602"
+    },
+    {
+      "connection": "A",
+      "started": "2026-12-18T12:35:47.573608",
+      "sql": "COMMIT",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.576573"
+    },
+    {
+      "connection": "B",
+      "started": "2026-12-18T12:35:47.576605",
+      "sql": "ROLLBACK",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.576701"
+    },
+    {
+      "connection": "O",
+      "started": "2026-12-18T12:35:47.576710",
+      "sql": "SELECT status,(SELECT COUNT(*) FROM pickup_record WHERE parcel_id=20) FROM parcel WHERE parcel_id=20",
+      "result": [
+        [
+          "PICKED_UP",
+          1
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.577010"
+    },
+    {
+      "connection": "A",
+      "started": "2026-12-18T12:35:47.577028",
+      "sql": "START TRANSACTION",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.577102"
+    },
+    {
+      "connection": "A",
+      "started": "2026-12-18T12:35:47.577110",
+      "sql": "UPDATE parcel SET status='PICKED_UP' WHERE parcel_id=21",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.577259"
+    },
+    {
+      "connection": "A",
+      "started": "2026-12-18T12:35:47.577262",
+      "sql": "SELECT status FROM parcel WHERE parcel_id=21",
+      "result": [
+        [
+          "PICKED_UP"
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.577355"
+    },
+    {
+      "connection": "B",
+      "started": "2026-12-18T12:35:47.577370",
+      "sql": "START TRANSACTION",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.577407"
+    },
+    {
+      "connection": "B",
+      "started": "2026-12-18T12:35:47.577410",
+      "sql": "SELECT status FROM parcel WHERE parcel_id=21",
+      "result": [
+        [
+          "WAITING"
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.577487"
+    },
+    {
+      "connection": "A",
+      "started": "2026-12-18T12:35:47.577496",
+      "sql": "ROLLBACK",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.580374"
+    },
+    {
+      "connection": "B",
+      "started": "2026-12-18T12:35:47.580379",
+      "sql": "SELECT status FROM parcel WHERE parcel_id=21",
+      "result": [
+        [
+          "WAITING"
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.580511"
+    },
+    {
+      "connection": "B",
+      "started": "2026-12-18T12:35:47.580534",
+      "sql": "COMMIT",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.580608"
+    },
+    {
+      "connection": "A",
+      "started": "2026-12-18T12:35:47.580612",
+      "sql": "START TRANSACTION",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.580644"
+    },
+    {
+      "connection": "B",
+      "started": "2026-12-18T12:35:47.580647",
+      "sql": "START TRANSACTION",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.580675"
+    },
+    {
+      "connection": "A",
+      "started": "2026-12-18T12:35:47.580679",
+      "sql": "SELECT parcel_id FROM parcel WHERE parcel_id=22 FOR UPDATE",
+      "result": [
+        [
+          22
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.580777"
+    },
+    {
+      "connection": "B",
+      "started": "2026-12-18T12:35:47.580781",
+      "sql": "SELECT parcel_id FROM parcel WHERE parcel_id=23 FOR UPDATE",
+      "result": [
+        [
+          23
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.580852"
+    },
+    {
+      "connection": "A",
+      "started": "2026-12-18T12:35:47.580900",
+      "sql": "SELECT parcel_id FROM parcel WHERE parcel_id=23 FOR UPDATE",
+      "result": [
+        [
+          23
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.582438"
+    },
+    {
+      "connection": "O",
+      "started": "2026-12-18T12:35:47.581270",
+      "sql": "SELECT wt.PROCESSLIST_ID AS waiting,bt.PROCESSLIST_ID AS blocking FROM performance_schema.data_lock_waits w JOIN performance_schema.threads wt ON w.REQUESTING_THREAD_ID=wt.THREAD_ID JOIN performance_schema.threads bt ON w.BLOCKING_THREAD_ID=bt.THREAD_ID WHERE wt.PROCESSLIST_ID IN (224,225)",
+      "result": [
+        [
+          224,
+          225
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.581974"
+    },
+    {
+      "connection": "B",
+      "started": "2026-12-18T12:35:47.581984",
+      "sql": "SELECT parcel_id FROM parcel WHERE parcel_id=22 FOR UPDATE",
+      "error": [
+        1213,
+        "Deadlock found when trying to get lock; try restarting transaction"
+      ],
+      "ended": "2026-12-18T12:35:47.582367"
+    },
+    {
+      "connection": "A",
+      "started": "2026-12-18T12:35:47.582484",
+      "sql": "COMMIT",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.582566"
+    },
+    {
+      "connection": "B",
+      "started": "2026-12-18T12:35:47.582569",
+      "sql": "ROLLBACK",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.582604"
+    },
+    {
+      "connection": "A",
+      "started": "2026-12-18T12:35:47.582608",
+      "sql": "START TRANSACTION",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.582636"
+    },
+    {
+      "connection": "B",
+      "started": "2026-12-18T12:35:47.582639",
+      "sql": "START TRANSACTION",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.582665"
+    },
+    {
+      "connection": "A",
+      "started": "2026-12-18T12:35:47.582667",
+      "sql": "SELECT parcel_id FROM parcel WHERE parcel_id=22 FOR UPDATE",
+      "result": [
+        [
+          22
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.582763"
+    },
+    {
+      "connection": "B",
+      "started": "2026-12-18T12:35:47.582791",
+      "sql": "SELECT parcel_id FROM parcel WHERE parcel_id=22 FOR UPDATE",
+      "result": [
+        [
+          22
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.583729"
+    },
+    {
+      "connection": "O",
+      "started": "2026-12-18T12:35:47.583198",
+      "sql": "SELECT wt.PROCESSLIST_ID AS waiting,bt.PROCESSLIST_ID AS blocking FROM performance_schema.data_lock_waits w JOIN performance_schema.threads wt ON w.REQUESTING_THREAD_ID=wt.THREAD_ID JOIN performance_schema.threads bt ON w.BLOCKING_THREAD_ID=bt.THREAD_ID WHERE wt.PROCESSLIST_ID IN (224,225)",
+      "result": [
+        [
+          225,
+          224
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.583530"
+    },
+    {
+      "connection": "A",
+      "started": "2026-12-18T12:35:47.583536",
+      "sql": "SELECT parcel_id FROM parcel WHERE parcel_id=23 FOR UPDATE",
+      "result": [
+        [
+          23
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.583620"
+    },
+    {
+      "connection": "A",
+      "started": "2026-12-18T12:35:47.583624",
+      "sql": "COMMIT",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.583686"
+    },
+    {
+      "connection": "B",
+      "started": "2026-12-18T12:35:47.583747",
+      "sql": "SELECT parcel_id FROM parcel WHERE parcel_id=23 FOR UPDATE",
+      "result": [
+        [
+          23
+        ]
+      ],
+      "ended": "2026-12-18T12:35:47.583836"
+    },
+    {
+      "connection": "B",
+      "started": "2026-12-18T12:35:47.583839",
+      "sql": "COMMIT",
+      "result": [],
+      "ended": "2026-12-18T12:35:47.583878"
+    }
+  ]
+}

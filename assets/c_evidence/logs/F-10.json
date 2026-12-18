@@ -1,11 +1,11 @@
 {
-  "run_id": "20261216-172011",
-  "database": "campus_parcel_c_apptest",
+  "run_id": "20261218-123549",
+  "database": "parcel_apptest_b032121481a6",
   "case_id": "F-10",
   "title": "基础数据维护与管理员审计查询",
   "conclusion": "通过",
-  "started_at": "2026-12-16T17:20:17+08:00",
-  "finished_at": "2026-12-16T17:20:17+08:00",
+  "started_at": "2026-12-18T12:35:55+08:00",
+  "finished_at": "2026-12-18T12:35:55+08:00",
   "input": "管理员维护货位启停（停用空闲货位后工作人员入库、停用待取占用货位）、启停账号（F-02 学生账号，停用后旧会话访问 /api/auth/me）、新增/修改/删除快递公司（被引用公司 1 与新建未引用公司）、尝试停用当前登录管理员账号；最后查询审计日志列表、哈希链校验与登录尝试。",
   "expected": "停用货位后入库被拒 409、占用货位不可停用；停用账号立即生效（旧会话 401、数据库 is_active=false）；被引用数据删除被 409 拒绝，未引用数据可增改删；不能停用当前登录账号（422）；审计日志与登录尝试可查询且哈希链校验有效。",
   "actual": "HTTP 200，货位 3-07 is_enabled=False；停用货位入库被拒绝 409：409；停用待取占用货位被拒绝 409：409；停用账号成功：true；停用账号的旧会话立即失效 401：401；不能停用当前登录账号 422：422；被引用快递公司删除被拒绝 409：409；新增快递公司成功：true；删除未引用快递公司成功：true；返回 5 条，共 51 条，含前哈希/本行哈希；按动作过滤审计日志生效：true；valid=True，共 51 条，最后 log_id=51；命中 3 条（共 3 条）",
@@ -16,7 +16,7 @@
     {
       "name": "重新读取货位占用选项",
       "client": "工作人员",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "GET",
         "path": "/api/reference/options",
@@ -924,7 +924,7 @@
     {
       "name": "停用区域 3 空闲货位",
       "client": "管理员",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "PATCH",
         "path": "/api/admin/storage_slots/3/07",
@@ -948,13 +948,13 @@
     {
       "name": "向已停用货位入库",
       "client": "工作人员",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "POST",
         "path": "/api/parcels",
         "body": {
           "company_id": 1,
-          "tracking_no": "C-SLOT-1216172015",
+          "tracking_no": "C-SLOT-1218123553",
           "customer_id": 1,
           "area_id": 3,
           "slot_no": "07"
@@ -973,7 +973,7 @@
       "name": "核对停用货位未产生包裹",
       "sql": "SELECT COUNT(*) AS n FROM parcel WHERE tracking_no = %s",
       "params": [
-        "C-SLOT-1216172015"
+        "C-SLOT-1218123553"
       ],
       "result": [
         {
@@ -984,7 +984,7 @@
     {
       "name": "重新启用该货位",
       "client": "管理员",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "PATCH",
         "path": "/api/admin/storage_slots/3/07",
@@ -1008,7 +1008,7 @@
     {
       "name": "尝试停用有待取包裹的货位",
       "client": "管理员",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "PATCH",
         "path": "/api/admin/storage_slots/3/06",
@@ -1028,7 +1028,7 @@
     {
       "name": "停用学生账号",
       "client": "管理员",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "POST",
         "path": "/api/admin/accounts/45/status",
@@ -1063,7 +1063,7 @@
     {
       "name": "停用后使用旧会话访问 /api/auth/me",
       "client": "新学生账号",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "GET",
         "path": "/api/auth/me",
@@ -1081,7 +1081,7 @@
     {
       "name": "重新启用学生账号",
       "client": "管理员",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "POST",
         "path": "/api/admin/accounts/45/status",
@@ -1104,7 +1104,7 @@
     {
       "name": "尝试停用当前登录的管理员账号",
       "client": "管理员",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "POST",
         "path": "/api/admin/accounts/44/status",
@@ -1136,7 +1136,7 @@
     {
       "name": "删除被包裹引用的快递公司 1",
       "client": "管理员",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "DELETE",
         "path": "/api/admin/courier_companies/1",
@@ -1164,12 +1164,12 @@
     {
       "name": "新增未引用快递公司",
       "client": "管理员",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "POST",
         "path": "/api/admin/courier_companies",
         "body": {
-          "company_name": "c_tmp_1216172015",
+          "company_name": "c_tmp_1218123553",
           "contact_phone": "010-00000000"
         }
       },
@@ -1179,7 +1179,7 @@
           "code": 0,
           "data": {
             "company_id": 6,
-            "company_name": "c_tmp_1216172015",
+            "company_name": "c_tmp_1218123553",
             "contact_phone": "010-00000000"
           },
           "message": "快递公司已创建"
@@ -1189,12 +1189,12 @@
     {
       "name": "修改新建快递公司",
       "client": "管理员",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "PATCH",
         "path": "/api/admin/courier_companies/6",
         "body": {
-          "company_name": "c_tmp_1216172015_改",
+          "company_name": "c_tmp_1218123553_改",
           "contact_phone": "010-00000001"
         }
       },
@@ -1204,7 +1204,7 @@
           "code": 0,
           "data": {
             "company_id": 6,
-            "company_name": "c_tmp_1216172015_改",
+            "company_name": "c_tmp_1218123553_改",
             "contact_phone": "010-00000001"
           },
           "message": "快递公司已更新"
@@ -1214,7 +1214,7 @@
     {
       "name": "删除未被引用的快递公司",
       "client": "管理员",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "DELETE",
         "path": "/api/admin/courier_companies/6",
@@ -1247,7 +1247,7 @@
     {
       "name": "管理员查询审计日志（前 5 条）",
       "client": "管理员",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "GET",
         "path": "/api/admin/audit_logs?limit=5",
@@ -1266,10 +1266,10 @@
                 "detail": "退回原因：收件人长期未取，按规定退回（应用测试虚构数据）",
                 "ip_address": "127.0.0.1",
                 "log_id": 51,
-                "occurred_at": "2026-12-16T17:20:16+08:00",
-                "prev_hash": "432ac430673809fa63aeabdb955a75a29c743cc01f18bd6cbd7b02f0c3576115",
+                "occurred_at": "2026-12-18T12:35:54+08:00",
+                "prev_hash": "6e5631b381458d1e83a03dbf914d2da9e16dee7e7302688a07c1157a63886e01",
                 "result": "SUCCESS",
-                "row_hash": "9811fa49c4f2f1cf1010c667e3bb6ab03498b3aeab610574978b090031261e55",
+                "row_hash": "ca8af929a0bbc59961ab1156885a2d374d8cba796b91671aa9b41112f8b29ddd",
                 "target_id": 21,
                 "target_type": "PARCEL"
               },
@@ -1280,10 +1280,10 @@
                 "detail": null,
                 "ip_address": null,
                 "log_id": 50,
-                "occurred_at": "2026-12-16T17:20:16+08:00",
-                "prev_hash": "dc8750692dd78b1509bd64f34a3d048901f651bf3a7cc2ae35287177c149b72f",
+                "occurred_at": "2026-12-18T12:35:54+08:00",
+                "prev_hash": "5b5bfb2ee35ee53c8e552b66c8f3bd144a8f1210109eba50e977d9c4686e5811",
                 "result": "SUCCESS",
-                "row_hash": "432ac430673809fa63aeabdb955a75a29c743cc01f18bd6cbd7b02f0c3576115",
+                "row_hash": "6e5631b381458d1e83a03dbf914d2da9e16dee7e7302688a07c1157a63886e01",
                 "target_id": 20,
                 "target_type": "PARCEL"
               },
@@ -1294,10 +1294,10 @@
                 "detail": "exception_id=14；已联系收件人确认，重新包装后继续派送（应用测试虚构数据）",
                 "ip_address": "127.0.0.1",
                 "log_id": 49,
-                "occurred_at": "2026-12-16T17:20:16+08:00",
-                "prev_hash": "bc06729c317c8a49c6540331177cc7730b0f542e1b23578f4bf45a5d8f91aa67",
+                "occurred_at": "2026-12-18T12:35:54+08:00",
+                "prev_hash": "ec71cb82eeda4fc24dd4f46432298f207bb219f3c4c028f89f0fe4cc46751bc1",
                 "result": "SUCCESS",
-                "row_hash": "dc8750692dd78b1509bd64f34a3d048901f651bf3a7cc2ae35287177c149b72f",
+                "row_hash": "5b5bfb2ee35ee53c8e552b66c8f3bd144a8f1210109eba50e977d9c4686e5811",
                 "target_id": 20,
                 "target_type": "PARCEL"
               },
@@ -1308,24 +1308,24 @@
                 "detail": null,
                 "ip_address": null,
                 "log_id": 48,
-                "occurred_at": "2026-12-16T17:20:16+08:00",
-                "prev_hash": "3fda1f95902a8256c7d564b747fba23429229dd47c719568a957d467f28ebcb2",
+                "occurred_at": "2026-12-18T12:35:54+08:00",
+                "prev_hash": "772cead7916efabf5d6e55d021a253159687b92908c0f23ecadec2501e2b31d0",
                 "result": "SUCCESS",
-                "row_hash": "bc06729c317c8a49c6540331177cc7730b0f542e1b23578f4bf45a5d8f91aa67",
+                "row_hash": "ec71cb82eeda4fc24dd4f46432298f207bb219f3c4c028f89f0fe4cc46751bc1",
                 "target_id": 19,
                 "target_type": "PARCEL"
               },
               {
                 "action": "LOGIN",
                 "actor_account_id": 45,
-                "actor_username": "c_stu_1216172015",
+                "actor_username": "c_stu_1218123553",
                 "detail": "登录成功",
                 "ip_address": "127.0.0.1",
                 "log_id": 47,
-                "occurred_at": "2026-12-16T17:20:16+08:00",
-                "prev_hash": "e1cf1b2415f50e5e0523f1fcddd1d6f6bcb83d89011537f6d7d856ef0221fbe5",
+                "occurred_at": "2026-12-18T12:35:54+08:00",
+                "prev_hash": "8ab53cefa4db6e746cf6dd23269d7ea5e3a96a95c4c0d7ce4a82e7b72b952d3c",
                 "result": "SUCCESS",
-                "row_hash": "3fda1f95902a8256c7d564b747fba23429229dd47c719568a957d467f28ebcb2",
+                "row_hash": "772cead7916efabf5d6e55d021a253159687b92908c0f23ecadec2501e2b31d0",
                 "target_id": 45,
                 "target_type": "ACCOUNT"
               }
@@ -1341,7 +1341,7 @@
     {
       "name": "管理员按动作过滤审计日志 action=LOGIN",
       "client": "管理员",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "GET",
         "path": "/api/admin/audit_logs?action=LOGIN&limit=10",
@@ -1356,14 +1356,14 @@
               {
                 "action": "LOGIN",
                 "actor_account_id": 45,
-                "actor_username": "c_stu_1216172015",
+                "actor_username": "c_stu_1218123553",
                 "detail": "登录成功",
                 "ip_address": "127.0.0.1",
                 "log_id": 47,
-                "occurred_at": "2026-12-16T17:20:16+08:00",
-                "prev_hash": "e1cf1b2415f50e5e0523f1fcddd1d6f6bcb83d89011537f6d7d856ef0221fbe5",
+                "occurred_at": "2026-12-18T12:35:54+08:00",
+                "prev_hash": "8ab53cefa4db6e746cf6dd23269d7ea5e3a96a95c4c0d7ce4a82e7b72b952d3c",
                 "result": "SUCCESS",
-                "row_hash": "3fda1f95902a8256c7d564b747fba23429229dd47c719568a957d467f28ebcb2",
+                "row_hash": "772cead7916efabf5d6e55d021a253159687b92908c0f23ecadec2501e2b31d0",
                 "target_id": 45,
                 "target_type": "ACCOUNT"
               },
@@ -1374,10 +1374,10 @@
                 "detail": "登录成功",
                 "ip_address": "127.0.0.1",
                 "log_id": 45,
-                "occurred_at": "2026-12-16T17:20:15+08:00",
-                "prev_hash": "f79363174c762544f840e2d2bcb665c0072e55634c448f3e2dab739a5350260a",
+                "occurred_at": "2026-12-18T12:35:53+08:00",
+                "prev_hash": "03eb41a6a6d75effa5cb3e8f44c14cef3933242d3785648f27a9bc98f2385879",
                 "result": "SUCCESS",
-                "row_hash": "fe041f68f4f68a96c8ea6ade437657ec03f07a014bfb49e34f53899f74a37112",
+                "row_hash": "df21bf65c73a18759be0276793a0874104f042910c514c05c403d561c3a320a2",
                 "target_id": 1,
                 "target_type": "ACCOUNT"
               },
@@ -1388,10 +1388,10 @@
                 "detail": "登录成功",
                 "ip_address": "127.0.0.1",
                 "log_id": 43,
-                "occurred_at": "2026-12-16T17:20:15+08:00",
-                "prev_hash": "3e298ca255b596750fbdbfbd01ca5d2457f839752e6ac62051d9e940f91ab280",
+                "occurred_at": "2026-12-18T12:35:53+08:00",
+                "prev_hash": "e841a73e5447b178452be8535912a428443fde6f68119d1d7759fb29f0fbdbe3",
                 "result": "SUCCESS",
-                "row_hash": "f03d6799dfacc3f7684d070a1589f6f65a438390678d262a069258a8906276aa",
+                "row_hash": "d0cdca49f6f23090f95171a090209330120144cd6fc9ad4f28bfae43a6d78b7d",
                 "target_id": 1,
                 "target_type": "ACCOUNT"
               },
@@ -1402,10 +1402,10 @@
                 "detail": "登录成功",
                 "ip_address": "127.0.0.1",
                 "log_id": 42,
-                "occurred_at": "2026-12-16T17:20:15+08:00",
-                "prev_hash": "745b8bde732601903500c622a8d31edec8c3d8d025fbb1cff591b92e8f6cfe43",
+                "occurred_at": "2026-12-18T12:35:53+08:00",
+                "prev_hash": "d8c29b60711c6bf4911564fb72530ad432c5c02a408bd45f51981071f120c30c",
                 "result": "SUCCESS",
-                "row_hash": "3e298ca255b596750fbdbfbd01ca5d2457f839752e6ac62051d9e940f91ab280",
+                "row_hash": "e841a73e5447b178452be8535912a428443fde6f68119d1d7759fb29f0fbdbe3",
                 "target_id": 41,
                 "target_type": "ACCOUNT"
               },
@@ -1416,10 +1416,10 @@
                 "detail": "登录成功",
                 "ip_address": "127.0.0.1",
                 "log_id": 41,
-                "occurred_at": "2026-12-16T17:20:15+08:00",
-                "prev_hash": "99bf8dd4394a09d170264f8685dab645b3723e1adcf94e0025601868b60080d0",
+                "occurred_at": "2026-12-18T12:35:53+08:00",
+                "prev_hash": "6f514b4b98736a6e07ae9d534fd13a495dc1856a8425be10c61ba82189ddef70",
                 "result": "SUCCESS",
-                "row_hash": "745b8bde732601903500c622a8d31edec8c3d8d025fbb1cff591b92e8f6cfe43",
+                "row_hash": "d8c29b60711c6bf4911564fb72530ad432c5c02a408bd45f51981071f120c30c",
                 "target_id": 44,
                 "target_type": "ACCOUNT"
               },
@@ -1430,10 +1430,10 @@
                 "detail": "虚构安全事件，不代表实际攻击测试",
                 "ip_address": "127.0.0.1",
                 "log_id": 34,
-                "occurred_at": "2026-12-16T01:20:14+08:00",
-                "prev_hash": "962ecbc193a42081d14b7c549e3f9f4de5ec23ae6c939472cc420fc06c46922e",
+                "occurred_at": "2026-12-17T20:35:52+08:00",
+                "prev_hash": "c4460d81c4b64954f7b86c0edb0c484776bcb1e977c443e63cc141d8dba0f9bc",
                 "result": "SUCCESS",
-                "row_hash": "e41edd1199e302647153bcfd61b6649477f2f5f58fcb1ca2874ffee1e399cfe7",
+                "row_hash": "95a69dd6654bbde1f3be8834cf6fa8d777360127736f938ede759e3cf233467d",
                 "target_id": 16,
                 "target_type": "ACCOUNT"
               },
@@ -1444,10 +1444,10 @@
                 "detail": "虚构安全事件，不代表实际攻击测试",
                 "ip_address": "127.0.0.1",
                 "log_id": 33,
-                "occurred_at": "2026-12-16T02:20:14+08:00",
-                "prev_hash": "d906f6b82eae43c152d432f6baba52c7de8bf0a215abdcd4ab83e22361a54fc7",
+                "occurred_at": "2026-12-17T21:35:52+08:00",
+                "prev_hash": "373f5266d74460c01d96ce20913cf76070dc90dda6a188cbf5d964fcbd74b6ec",
                 "result": "SUCCESS",
-                "row_hash": "962ecbc193a42081d14b7c549e3f9f4de5ec23ae6c939472cc420fc06c46922e",
+                "row_hash": "c4460d81c4b64954f7b86c0edb0c484776bcb1e977c443e63cc141d8dba0f9bc",
                 "target_id": 15,
                 "target_type": "ACCOUNT"
               },
@@ -1458,10 +1458,10 @@
                 "detail": "虚构安全事件，不代表实际攻击测试",
                 "ip_address": "127.0.0.1",
                 "log_id": 32,
-                "occurred_at": "2026-12-16T03:20:14+08:00",
-                "prev_hash": "8d9359a8b9a0edb0f46fa2b66901c09ed3f78ff136d50e09096c656ec03fa57e",
+                "occurred_at": "2026-12-17T22:35:52+08:00",
+                "prev_hash": "4d3d414363975550ab145dc8d0141a5877d95ae7501676a8732a80564376c577",
                 "result": "SUCCESS",
-                "row_hash": "d906f6b82eae43c152d432f6baba52c7de8bf0a215abdcd4ab83e22361a54fc7",
+                "row_hash": "373f5266d74460c01d96ce20913cf76070dc90dda6a188cbf5d964fcbd74b6ec",
                 "target_id": 14,
                 "target_type": "ACCOUNT"
               },
@@ -1472,10 +1472,10 @@
                 "detail": "虚构安全事件，不代表实际攻击测试",
                 "ip_address": "127.0.0.1",
                 "log_id": 31,
-                "occurred_at": "2026-12-16T04:20:14+08:00",
-                "prev_hash": "7d6d2379dd3f13d38fb0736c58685ade10378cafe2a54180734cb936016446fe",
+                "occurred_at": "2026-12-17T23:35:52+08:00",
+                "prev_hash": "519edfb42210e59855a076cb7e42f162635d940ec0bbaaa4c5ad992e29d890c3",
                 "result": "SUCCESS",
-                "row_hash": "8d9359a8b9a0edb0f46fa2b66901c09ed3f78ff136d50e09096c656ec03fa57e",
+                "row_hash": "4d3d414363975550ab145dc8d0141a5877d95ae7501676a8732a80564376c577",
                 "target_id": 13,
                 "target_type": "ACCOUNT"
               },
@@ -1486,10 +1486,10 @@
                 "detail": "虚构安全事件，不代表实际攻击测试",
                 "ip_address": "127.0.0.1",
                 "log_id": 30,
-                "occurred_at": "2026-12-16T05:20:14+08:00",
-                "prev_hash": "71bd2682eacf9d80b5ab5ec7213d6925043c8ba2afd35cc2002c60810484048e",
+                "occurred_at": "2026-12-18T00:35:52+08:00",
+                "prev_hash": "d79b4c5619ead069ee69bbe6e6d16b646f3b3b43c657db7451f4e08b9de0303c",
                 "result": "SUCCESS",
-                "row_hash": "7d6d2379dd3f13d38fb0736c58685ade10378cafe2a54180734cb936016446fe",
+                "row_hash": "519edfb42210e59855a076cb7e42f162635d940ec0bbaaa4c5ad992e29d890c3",
                 "target_id": 12,
                 "target_type": "ACCOUNT"
               }
@@ -1505,7 +1505,7 @@
     {
       "name": "管理员校验审计哈希链",
       "client": "管理员",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "GET",
         "path": "/api/admin/audit_logs/verify",
@@ -1518,7 +1518,7 @@
           "data": {
             "bad_log_id": null,
             "last_log_id": 51,
-            "last_row_hash": "9811fa49c4f2f1cf1010c667e3bb6ab03498b3aeab610574978b090031261e55",
+            "last_row_hash": "ca8af929a0bbc59961ab1156885a2d374d8cba796b91671aa9b41112f8b29ddd",
             "problem": null,
             "total_logs": 51,
             "valid": true
@@ -1540,7 +1540,7 @@
     {
       "name": "管理员查询登录尝试 username=test_customer_01",
       "client": "管理员",
-      "at": "2026-12-16T17:20:17+08:00",
+      "at": "2026-12-18T12:35:55+08:00",
       "request": {
         "method": "GET",
         "path": "/api/admin/login_attempts?username=test_customer_01&limit=10",
@@ -1556,7 +1556,7 @@
                 "account_id": 1,
                 "account_username": "test_customer_01",
                 "attempt_id": 24,
-                "attempted_at": "2026-12-16T17:20:15+08:00",
+                "attempted_at": "2026-12-18T12:35:53+08:00",
                 "ip_address": "127.0.0.1",
                 "reason": null,
                 "result": "SUCCESS",
@@ -1566,7 +1566,7 @@
                 "account_id": 1,
                 "account_username": "test_customer_01",
                 "attempt_id": 23,
-                "attempted_at": "2026-12-16T17:20:15+08:00",
+                "attempted_at": "2026-12-18T12:35:53+08:00",
                 "ip_address": "127.0.0.1",
                 "reason": null,
                 "result": "SUCCESS",
@@ -1576,7 +1576,7 @@
                 "account_id": 1,
                 "account_username": "test_customer_01",
                 "attempt_id": 1,
-                "attempted_at": "2026-12-16T16:20:14+08:00",
+                "attempted_at": "2026-12-18T11:35:52+08:00",
                 "ip_address": "127.0.0.1",
                 "reason": "虚构登录样例",
                 "result": "FAIL_PASSWORD",

@@ -1,6 +1,6 @@
 -- 10_constraints.sql
 -- 用途：条件唯一约束（MySQL 生成列替代 PG 部分索引）与并发安全审计哈希链；MySQL 8 版由 A 移植。
--- 依赖：00_schema.sql。按编号执行；重复执行不删除业务数据。
+-- 依赖：00_schema.sql。仅在空库部署流程中执行一次。
 -- MySQL 8 不支持部分索引、PL/pgSQL、advisory xact lock、行类型函数参数，统一按下表替代：
 --   WHERE status='WAITING' 唯一索引 -> STORED 生成列 + 唯一索引（NULL 不参与唯一性）
 --   jsonb_build_array + sha256       -> JSON_ARRAY + SHA2(...,256)
@@ -43,7 +43,7 @@ READS SQL DATA
 BEGIN
     RETURN SHA2(CAST(JSON_ARRAY(
         p_prev_hash, p_log_id,
-        CAST(UNIX_TIMESTAMP(p_occurred_at) * 1000000 AS UNSIGNED),
+        CAST(TIMESTAMPDIFF(MICROSECOND, '1970-01-01 08:00:00', p_occurred_at) AS UNSIGNED),
         p_actor_account_id, p_action, p_target_type, p_target_id,
         p_result, p_ip_address, p_detail
     ) AS CHAR), 256);

@@ -1,10 +1,8 @@
 # ER 概念设计与 EER 扩展模型（报告第 3 章）
 
-> 负责人：A（组长）　状态：已定稿，B 据此建表
-> 命名：图中为**概念名**（驼峰），落库名一律 `snake_case`，见 [`04_数据字典.md`](04_数据字典.md) 与 [`contract.md`](contract.md)。
-> 图源文件：[`02_ER图.mmd`](02_ER图.mmd)、[`02_EER图.mmd`](02_EER图.mmd)；位图：[`02_ER图.png`](02_ER图.png)、[`02_EER图.png`](02_EER图.png)。图源与 PNG 一起提交。
+图3-1与图3-2采用《数据库系统 设计、实现与管理（基础篇）》第12、13章的表示法。图4-1依据第17章的全局关系图绘制，列出主键、外键和替换键。
 
----
+[ER图源文件](02_ER图.svg)　[EER图源文件](02_EER图.svg)　[全局关系图源文件](03_全局关系图.svg)
 
 ## 3.1 实体与属性
 
@@ -27,7 +25,7 @@
 | LoginAttempt 登录尝试 | `login_attempt` | 尝试编号、账号、尝试用户名、时间、来源 IP、UA、结果、原因 | 安全审计（只追加） |
 | SecurityAuditLog 安全审计日志 | `security_audit_log` | 日志编号、时间、操作者、动作、目标、结果、来源 IP、明细、`prev_hash`、`row_hash` | 链式哈希防篡改（只追加） |
 
-> 两张安全表**不参与核心业务 ER 的主要联系**，在报告 5.9 / 7.6 节单独说明「只追加、不可改」的设计约束。ER 图主体保持 12 个业务实体，不因安全扩展变得难以讲解。
+图中列出主要属性。PK、AK、PPK、FK依次表示主键、替换键、部分键、外键。斜线表示导出属性。1..1 表示恰好一个，0..1 表示零个或一个，0..* 表示零个或多个。实心三角指示联系的读法，空心三角指向超类。
 
 ## 3.2 键与实体联系（含基数）
 
@@ -45,30 +43,17 @@
 | `parcel` — `exception_record` | 1 : N | 一包裹可有多条历史异常 |
 | `parcel` — `parcel_event` | 1 : N | 一包裹可有多条操作事件 |
 | `employee` — `parcel_event` | 1 : N | 操作人追溯 |
+| employee — exception_record | 1 : 0..N | reported_by 指向登记人员，每条异常必须有登记人 |
+| employee — exception_record | 0..1 : 0..N | resolved_by 指向处理人员，解决后必填 |
+| account — login_attempt | 0..1 : 0..N | 未识别账号时允许为空 |
+| account — security_audit_log | 0..1 : 0..N | 无对应账号时可空 |
+| customer — 两个子类 | 各 1 : 0..1 | 合并看恰有一个匹配身份，应用创建事务已通过 F-02 验证 |
 
-**必须专门解释的一对关系**：
+**货位的历史联系与当前占用**：
 
 > 「一个货位历史上对应多个包裹」与「一个货位当前最多存放一个待取包裹」不矛盾。前者是历史联系（1:N），后者是带状态条件的业务约束（由生成列 + 唯一索引实现，只对 `status = 'WAITING'` 生效）。
 
-**ER 图（骨架，完整属性见 `02_ER图.mmd`）**：
-
-```mermaid
-erDiagram
-    ACCOUNT ||--o| CUSTOMER : "绑定"
-    ACCOUNT ||--o| EMPLOYEE : "绑定"
-    CUSTOMER ||--o| STUDENT_CUSTOMER : "特殊化"
-    CUSTOMER ||--o| STAFF_CUSTOMER : "特殊化"
-    CUSTOMER ||--o{ PARCEL : "收件"
-    COURIER_COMPANY ||--o{ PARCEL : "承运"
-    STORAGE_AREA ||--o{ STORAGE_SLOT : "拥有(弱实体)"
-    STORAGE_SLOT ||--o{ PARCEL : "存放(历史)"
-    EMPLOYEE ||--o{ PARCEL : "办理入库"
-    PARCEL ||--o| PICKUP_RECORD : "产生"
-    EMPLOYEE ||--o{ PICKUP_RECORD : "办理取件"
-    PARCEL ||--o{ EXCEPTION_RECORD : "登记异常"
-    PARCEL ||--o{ PARCEL_EVENT : "记录事件"
-    EMPLOYEE ||--o{ PARCEL_EVENT : "操作"
-```
+![图3-1 校园快递站ER图](02_ER图.png)
 
 ## 3.3 参与约束
 
@@ -89,13 +74,13 @@ erDiagram
 - 拥有者实体：`StorageArea`。
 - 部分键（ discriminator ）：`slot_no`。
 - 落库：复合主键 `(area_id, slot_no)`，`area_id` 同时是外键。
-- 报告价值：既展示弱实体与复合主键，又为「当前货位唯一占用」的并发约束提供明确的标识基础。
+- 按区域和区内编号一起查找待取包裹，即可判定该位置当前是否被占用。
 
 ## 3.5 多对多联系如何体现
 
 从包裹业务整体看，`customer` 与 `courier_company` 形成多对多：一个用户可收到多个公司的包裹，一个公司可为多个用户配送。**这一联系由 `parcel` 关联实现**，并且同一用户与同一公司之间可以发生多次包裹业务，因此不能用 `(customer_id, company_id)` 作为 `parcel` 主键。
 
-报告结论：**带有多次业务发生记录的联系，需要保存独立的业务记录标识**（`parcel_id`）。
+**带有多次业务发生记录的联系，需要保存独立的业务记录标识**（`parcel_id`）。
 
 ## 3.6 EER 继承模型
 
@@ -115,50 +100,11 @@ Customer（超类：用户编号、账号、姓名、手机号、用户类型）
 **映射策略：超类一张表 + 每个子类一张表**
 - 子表 `customer_id` 同时作为主键与外键；`student_no` / `staff_no` 各自唯一。
 - 创建用户时在同一事务内写超类与对应子类；后端统一创建入口检查类型一致性。
-- **重要局限**：仅靠子表外键**不能自动保证**每个用户恰好属于一个子类。若要求数据库层严格保证完全与互斥，需增加延迟约束触发器（可选，报告如实说明）。
+- **重要局限**：仅靠子表外键**不能自动保证**每个用户恰好属于一个子类。新增用户须经统一入口，在同一事务内写入账号、用户及对应子表。
 
-**EER 图**：
+![图3-2 校园用户特殊化](02_EER图.png)
 
-```mermaid
-classDiagram
-    direction TB
-    class ACCOUNT {
-        +int account_id PK
-        +varchar username UK
-        +varchar role
-    }
-    class CUSTOMER {
-        <<超类>>
-        +int customer_id PK
-        +int account_id FK_UK
-        +varchar name
-        +varchar phone
-        +varchar customer_type
-    }
-    class STUDENT_CUSTOMER {
-        <<子类>>
-        +int customer_id PK_FK
-        +varchar student_no UK
-        +varchar major
-    }
-    class STAFF_CUSTOMER {
-        <<子类>>
-        +int customer_id PK_FK
-        +varchar staff_no UK
-        +varchar department
-    }
-    class PARCEL {
-        +int parcel_id PK
-        +int customer_id FK
-        +varchar status
-    }
-    ACCOUNT "1" -- "0..1" CUSTOMER : 绑定登录账号
-    CUSTOMER "1" -- "0..N" PARCEL : 收件
-    CUSTOMER <|-- STUDENT_CUSTOMER : 完全 / 不相交
-    CUSTOMER <|-- STAFF_CUSTOMER : 完全 / 不相交
-```
-
-## 3.7 关键设计决策（答辩用）
+## 3.7 关键设计决策
 
 | 问题 | 回答要点 |
 |---|---|
@@ -173,9 +119,7 @@ classDiagram
 ## 3.8 与后续章节的衔接
 
 - 关系模式转换与函数依赖分解 → [`03_关系模式与规范化分析.md`](03_关系模式与规范化分析.md)（报告第 4 章）。
-- 字段类型、键、约束的逐项定义 → [`04_数据字典.md`](04_数据字典.md)（报告 4.7 节）。
-- 安全表的只追加约束、归属过滤视图、脱敏视图与哈希链 → [`05_STRIDE_威胁建模.md`](05_STRIDE_威胁建模.md)（报告 5.9 / 7.6 节）。
+- 字段类型、键、约束的逐项定义 → [`04_数据字典.md`](04_数据字典.md)（报告附录一至五）。
+- 安全表的只追加约束、归属过滤视图、脱敏视图与哈希链 → [`05_STRIDE_威胁建模.md`](05_STRIDE_威胁建模.md)（报告第七章与第八章）。
 
 ---
-
-**评审点**：B 检查每个联系与约束能否用 MySQL 8 的键、外键、`CHECK`、生成列 + 唯一索引实现；C 检查接口所需字段是否都能从模型取得。

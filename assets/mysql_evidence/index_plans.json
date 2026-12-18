@@ -1,86 +1,341 @@
 {
   "idx_parcel_customer_time": {
-    "with_index": {
-      "query_block": {
-        "select_id": 1,
-        "cost_info": {
-          "query_cost": "1.45"
-        },
-        "ordering_operation": {
-          "using_filesort": false,
+    "sql": "SELECT parcel_id, arrived_at FROM parcel WHERE customer_id=1 ORDER BY arrived_at",
+    "before": {
+      "plan": {
+        "query_block": {
+          "select_id": 1,
+          "cost_info": {
+            "query_cost": "4.20"
+          },
+          "ordering_operation": {
+            "using_filesort": true,
+            "table": {
+              "table_name": "parcel",
+              "access_type": "ref",
+              "possible_keys": [
+                "fk_parcel_customer_id"
+              ],
+              "key": "fk_parcel_customer_id",
+              "used_key_parts": [
+                "customer_id"
+              ],
+              "key_length": "4",
+              "ref": [
+                "const"
+              ],
+              "rows_examined_per_scan": 12,
+              "rows_produced_per_join": 12,
+              "filtered": "100.00",
+              "cost_info": {
+                "read_cost": "3.00",
+                "eval_cost": "1.20",
+                "prefix_cost": "4.20",
+                "data_read_per_join": "19K"
+              },
+              "used_columns": [
+                "parcel_id",
+                "customer_id",
+                "arrived_at"
+              ]
+            }
+          }
+        }
+      },
+      "ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "indexes": [
+        "PRIMARY",
+        "fk_parcel_area_id_slot_no",
+        "fk_parcel_customer_id",
+        "fk_parcel_received_by",
+        "uq_parcel_company_tracking",
+        "uq_waiting_pickup_code",
+        "uq_waiting_slot"
+      ],
+      "as_of": "2026-12-18 12:35:46"
+    },
+    "after": {
+      "plan": {
+        "query_block": {
+          "select_id": 1,
+          "cost_info": {
+            "query_cost": "1.45"
+          },
+          "ordering_operation": {
+            "using_filesort": false,
+            "table": {
+              "table_name": "parcel",
+              "access_type": "ref",
+              "possible_keys": [
+                "idx_parcel_customer_time"
+              ],
+              "key": "idx_parcel_customer_time",
+              "used_key_parts": [
+                "customer_id"
+              ],
+              "key_length": "4",
+              "ref": [
+                "const"
+              ],
+              "rows_examined_per_scan": 12,
+              "rows_produced_per_join": 12,
+              "filtered": "100.00",
+              "using_index": true,
+              "cost_info": {
+                "read_cost": "0.26",
+                "eval_cost": "1.20",
+                "prefix_cost": "1.46",
+                "data_read_per_join": "19K"
+              },
+              "used_columns": [
+                "parcel_id",
+                "customer_id",
+                "arrived_at"
+              ]
+            }
+          }
+        }
+      },
+      "ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "indexes": [
+        "PRIMARY",
+        "fk_parcel_area_id_slot_no",
+        "fk_parcel_received_by",
+        "idx_parcel_customer_time",
+        "idx_parcel_status_time",
+        "uq_parcel_company_tracking",
+        "uq_waiting_pickup_code",
+        "uq_waiting_slot"
+      ],
+      "as_of": "2026-12-18 12:35:46"
+    }
+  },
+  "idx_parcel_status_time": {
+    "sql": "SELECT parcel_id FROM parcel WHERE status='WAITING' AND arrived_at < DATE_SUB(NOW(6), INTERVAL 3 DAY)",
+    "before": {
+      "plan": {
+        "query_block": {
+          "select_id": 1,
+          "cost_info": {
+            "query_cost": "17.00"
+          },
           "table": {
             "table_name": "parcel",
-            "access_type": "ref",
-            "possible_keys": [
-              "idx_parcel_customer_time"
-            ],
-            "key": "idx_parcel_customer_time",
-            "used_key_parts": [
-              "customer_id"
-            ],
-            "key_length": "4",
-            "ref": [
-              "const"
-            ],
-            "rows_examined_per_scan": 12,
-            "rows_produced_per_join": 12,
-            "filtered": "100.00",
-            "using_index": true,
+            "access_type": "ALL",
+            "rows_examined_per_scan": 160,
+            "rows_produced_per_join": 5,
+            "filtered": "3.33",
             "cost_info": {
-              "read_cost": "0.26",
-              "eval_cost": "1.20",
-              "prefix_cost": "1.46",
-              "data_read_per_join": "19K"
+              "read_cost": "15.40",
+              "eval_cost": "0.53",
+              "prefix_cost": "17.00",
+              "data_read_per_join": "8K"
             },
             "used_columns": [
               "parcel_id",
-              "customer_id",
+              "status",
               "arrived_at"
-            ]
+            ],
+            "attached_condition": "((`parcel_verify_afcc4196f771`.`parcel`.`status` = 'WAITING') and (`parcel_verify_afcc4196f771`.`parcel`.`arrived_at` < <cache>((now(6) - interval 3 day))))"
           }
         }
-      }
+      },
+      "ids": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        66,
+        67,
+        68,
+        69,
+        70
+      ],
+      "indexes": [
+        "PRIMARY",
+        "fk_parcel_area_id_slot_no",
+        "fk_parcel_customer_id",
+        "fk_parcel_received_by",
+        "uq_parcel_company_tracking",
+        "uq_waiting_pickup_code",
+        "uq_waiting_slot"
+      ],
+      "as_of": "2026-12-18 12:35:46"
     },
-    "note": "160 条小样本下由优化器自行选择，不据此声称提速"
-  },
-  "idx_parcel_status_time": {
-    "with_index": {
-      "query_block": {
-        "select_id": 1,
-        "cost_info": {
-          "query_cost": "10.58"
-        },
-        "table": {
-          "table_name": "parcel",
-          "access_type": "range",
-          "possible_keys": [
-            "idx_parcel_status_time"
-          ],
-          "key": "idx_parcel_status_time",
-          "used_key_parts": [
-            "status",
-            "arrived_at"
-          ],
-          "key_length": "74",
-          "rows_examined_per_scan": 51,
-          "rows_produced_per_join": 51,
-          "filtered": "100.00",
-          "using_index": true,
+    "after": {
+      "plan": {
+        "query_block": {
+          "select_id": 1,
           "cost_info": {
-            "read_cost": "5.48",
-            "eval_cost": "5.10",
-            "prefix_cost": "10.58",
-            "data_read_per_join": "84K"
+            "query_cost": "10.98"
           },
-          "used_columns": [
-            "parcel_id",
-            "status",
-            "arrived_at"
-          ],
-          "attached_condition": "((`campus_parcel_mysql_verify`.`parcel`.`status` = 'WAITING') and (`campus_parcel_mysql_verify`.`parcel`.`arrived_at` < <cache>((now(6) - interval 3 day))))"
+          "table": {
+            "table_name": "parcel",
+            "access_type": "range",
+            "possible_keys": [
+              "idx_parcel_status_time"
+            ],
+            "key": "idx_parcel_status_time",
+            "used_key_parts": [
+              "status",
+              "arrived_at"
+            ],
+            "key_length": "74",
+            "rows_examined_per_scan": 53,
+            "rows_produced_per_join": 53,
+            "filtered": "100.00",
+            "using_index": true,
+            "cost_info": {
+              "read_cost": "5.68",
+              "eval_cost": "5.30",
+              "prefix_cost": "10.98",
+              "data_read_per_join": "88K"
+            },
+            "used_columns": [
+              "parcel_id",
+              "status",
+              "arrived_at"
+            ],
+            "attached_condition": "((`parcel_verify_afcc4196f771`.`parcel`.`status` = 'WAITING') and (`parcel_verify_afcc4196f771`.`parcel`.`arrived_at` < <cache>((now(6) - interval 3 day))))"
+          }
         }
-      }
-    },
-    "note": "160 条小样本下由优化器自行选择，不据此声称提速"
+      },
+      "ids": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        66,
+        67,
+        68,
+        69,
+        70
+      ],
+      "indexes": [
+        "PRIMARY",
+        "fk_parcel_area_id_slot_no",
+        "fk_parcel_received_by",
+        "idx_parcel_customer_time",
+        "idx_parcel_status_time",
+        "uq_parcel_company_tracking",
+        "uq_waiting_pickup_code",
+        "uq_waiting_slot"
+      ],
+      "as_of": "2026-12-18 12:35:46"
+    }
   }
 }

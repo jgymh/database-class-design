@@ -15,7 +15,7 @@ from urllib.parse import unquote, urlparse
 import pymysql
 from pymysql.cursors import DictCursor
 
-from ..constants import DB_ROLE_STAFF
+from ..constants import DB_ROLE_STAFF, role_user
 from .errors import ApiError, is_db_error, is_transient, translate_db_error
 
 T = TypeVar("T")
@@ -96,7 +96,7 @@ class Database:
         raw = pymysql.connect(
             host=self.config.host,
             port=self.config.port,
-            user=role,
+            user=role_user(self.config.database, role),
             password=self.config.password,
             database=self.config.database,
             charset="utf8mb4",
